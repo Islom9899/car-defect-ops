@@ -1,0 +1,51 @@
+# MLflow: yozuvlari bazada, model fayllari o'z diskida. Shuning uchun nusxasi bitta.
+apiVersion: v1
+kind: PersistentVolumeClaim                            # "menga shuncha disk kerak" degan ariza
+metadata: {name: mlflow}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: {{ .Values.storage }}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: mlflow}
+spec:
+  selector: {matchLabels: {app: mlflow}}
+  strategy: {type: Recreate}                           # avval eskisi ketadi: diskni ikkovi birga ushlay olmaydi
+  template:
+    metadata: {labels: {app: mlflow}}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, fsGroup: 1000}
+      containers:
+        - name: mlflow
+          image: {{ .Values.image }}
+          args: [mlflow, server, --host, 0.0.0.0, --port, "5000", --workers, "1",
+                 --backend-store-uri, "postgresql+psycopg://defect:$(DB_PASSWORD)@db:5432/mlflow",
+                 --artifacts-destination, /mlflow, --allowed-hosts, "mlflow:5000,localhost:5000"]
+          ports: [{containerPort: 5000}]
+          env:
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: defect, key: DB_PASSWORD}}
+            - {name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION, value: "false"}
+            - {name: HOME, value: /tmp}
+          readinessProbe:
+            httpGet: {path: /health, port: 5000}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: files, mountPath: /mlflow}, {name: tmp, mountPath: /tmp}]
+      volumes:
+        - {name: files, persistentVolumeClaim: {claimName: mlflow}}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: mlflow}
+spec:
+  selector: {app: mlflow}
+  ports: [{port: 5000}]

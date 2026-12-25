@@ -1,0 +1,110 @@
+# Car Defect Ops: an MLOps + LLMOps system that reads car complaints
+
+[한국어](README.md) · English
+
+A personal project built on 53,056 public complaints about Hyundai, Kia and Genesis cars, published by the US
+road safety agency (NHTSA). A model sends every complaint to the right team (engine, brakes, electrical, nine in
+all). It is checked every month and trained again only when there is a reason. An LLM pulls facts out of the text,
+answers questions with quotes and counts complaints through SQL tools.
+**The LLM is never taken at its word.** Code compares every quote with the source, and every task has an exam with known answers.
+
+![Monthly accuracy, prediction drift and ICCU complaints, January 2023 to November 2026](docs/dashboard.png)
+
+## At a glance
+
+| Area | What is inside |
+|---|---|
+| Data | Two public NHTSA files (648,625 rows), three makes kept, duplicates dropped, phone numbers, e-mails and VINs masked |
+| ML | TF-IDF + logistic regression, MLflow registry (`champion` / `previous`), quality gate before every swap, one-command rollback |
+| Monitoring | Airflow DAG that checks accuracy, prediction drift (PSI) and suddenly frequent words every month |
+| LLM | Structured extraction, RAG with hybrid search (pgvector) and quote checking, tool-calling agent, LoRA fine-tuning of Qwen3-1.7B |
+| LLM evaluation | Five exams: extraction, search, LLM judge, quoted answers, agent. Right answers come from the owner's own form and from SQL |
+| Serving | FastAPI: API keys, per-minute limits, model swap without restart, Prometheus metrics and four alert rules |
+| Deployment | Docker Compose, Linux server (systemd, nightly backup), Kubernetes (Helm), AWS (Terraform) |
+| Size | 14 Python files, about 1,400 lines, 55 tests (12 of them on a real Postgres) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  N([NHTSA files]) --> D[clean] --> PG[(Postgres)]
+  D --> T[train] --> G{better?} -- yes --> R[(MLflow)]
+  AF[Airflow, monthly] --> M[check] -- reason --> T
+  R -. every minute .-> API[FastAPI]
+  PG --> API --> L[LLM]
+  X[5 exams] --> L
+  API -. metrics .-> P[Prometheus, Grafana]
+```
+
+## 47 months, replayed
+
+The first model learned from complaints up to November 2022. Then time moved forward month by month, from January
+2023 to November 2026. Every month the model is tested on complaints it has **never seen**.
+
+| Policy | Retrainings | Mean accuracy | Worst month |
+|---|---|---|---|
+| Never retrain | 0 | 0.855 | 0.781 |
+| **This project: only if accuracy < 0.85 or PSI > 0.2** | 8 | 0.876 | 0.834 |
+| Retrain every month | 47 | 0.880 | 0.844 |
+
+The new-word check first pointed at the charging unit of electric cars (ICCU) in the complaints of May 2023.
+NHTSA [opened its investigation](https://static.nhtsa.gov/odi/inv/2023/INCLA-PE23011-18973.pdf) on 8 June 2023, the recall was announced in March 2024.
+This is a back-test, and I chose the thresholds while looking at the same period.
+
+## LLM exam results
+
+Measured on a laptop (MacBook Air M5, 16 GB) with the local model `qwen3:4b-instruct`. The judge is the same model, so the judge is tested first.
+
+| Task | Questions | Where the right answer comes from | Result |
+|---|---|---|---|
+| Pull facts out of a complaint | 199 complaints | the owner's own form | TBD |
+| Find similar complaints | 22 questions | the part the owner ticked | TBD |
+| Test the LLM judge | 197 statements | statements known to be true or false | TBD |
+| Answer with quotes | 18 questions | source comparison and the judge | TBD |
+| Answer "how many" questions (agent) | 12 questions | SQL | TBD |
+| LoRA fine-tuning of a 1.7B model | the same 199 complaints | the owner's own form | TBD |
+
+## What happens when a part fails
+
+I switched the parts off one by one. All 450 requests sent to `/predict` meanwhile got an answer.
+
+| Failure | Result |
+|---|---|
+| LLM server down | routing keeps working, requests that need the LLM get a 503 at once, an alert fires after 32 seconds |
+| MLflow down | the model in memory keeps answering |
+| Database down | routing and extraction keep working, the first request after recovery is fine |
+| A worse new model | refused by the gate. If it got through anyway, one `rollback` command brings the old model back in about a minute |
+
+## Quick start
+
+You need [uv](https://docs.astral.sh/uv/) and Docker, and [Ollama](https://ollama.com) for the LLM part.
+
+```bash
+make setup && make up            # libraries, Postgres, MLflow
+make data                        # download the NHTSA files (124 MB), clean, load
+make train && make months        # first model, then the 47 months
+make serve                       # http://localhost:8000/docs
+ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull embeddinggemma
+make index && make exams         # vectors, then the five LLM exams
+make test                        # 55 tests
+```
+
+`make all` runs everything in containers, including the API, Airflow, Prometheus and Grafana.
+
+## Why it is built this way
+
+- **Logistic regression routes the complaints, not the LLM.** It answers within 0.01 seconds, retrains in 30 seconds and shows which words decided. The LLM only gets the work that fixed classes cannot do.
+- **Retraining needs a reason, not a date.** A person can review 8 new versions, not 47.
+- **One protocol for every LLM server.** Ollama, vLLM and Bedrock all speak the OpenAI format, so switching means changing an address.
+- **No separate vector database.** One Postgres is enough for 17,000 complaints.
+
+## Limits, and what was really run
+
+- The labels are the parts the owners ticked themselves, some are wrong. Complaint counts are not defect rates, because the number of cars sold is unknown.
+- There is no real user traffic. Prompt injection cannot be stopped completely, so the agent only has read-only tools.
+- Run and checked on the laptop: data, training, the 47 months, LLM exams, fine-tuning, API, Airflow, Grafana, failure tests.
+- Written but not yet run for real: AWS (only against an emulator), the GPU server, a Kubernetes cluster.
+
+Every number above comes from running the code in this repository.
+
+`<name>` · `<e-mail>` · `<GitHub or LinkedIn address>`

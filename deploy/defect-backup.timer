@@ -1,0 +1,10 @@
+# Budilnik: har kuni 18:30 UTC, Seulda tungi 03:30. Server o'chiq bo'lgan bo'lsa, yonishi bilan bajaradi.
+[Unit]
+Description=Car Defect Ops tungi zaxirasi
+
+[Timer]
+OnCalendar=*-*-* 18:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

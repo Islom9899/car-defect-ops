@@ -1,0 +1,17 @@
+# Server yonganda butun tizimni yoqadi, server o'chayotganda tartib bilan to'xtatadi.
+[Unit]
+Description=Car Defect Ops
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/car-defect-ops
+ExecStart=/usr/bin/docker compose --profile all up -d --wait
+ExecStop=/usr/bin/docker compose --profile all down
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target

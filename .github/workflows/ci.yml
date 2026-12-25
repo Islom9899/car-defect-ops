@@ -1,0 +1,38 @@
+# Har push'da GitHub'ning toza kompyuteri loyihani noldan yig'adi va tekshiradi.
+name: ci
+on: [push, pull_request]
+permissions: {contents: read}          # bu ish loyihani faqat o'qiy oladi, o'zgartira olmaydi
+jobs:
+  test:                                # 1) kod: uslub va hamma test, haqiqiy Postgres bilan
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env: {POSTGRES_USER: defect, POSTGRES_PASSWORD: defect, POSTGRES_DB: defect_test}
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U defect" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen
+      - run: make lint
+      - run: make test
+  security:                            # 2) kutubxonalarda ma'lum zaiflik, kodda unutilgan parol bormi?
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}         # gitleaks faqat oxirgi holatni emas, butun tarixni ko'radi
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: make audit
+      - uses: gitleaks/gitleaks-action@v3
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+  system:                              # 3) testlar o'tsa: butun tizim yig'iladi va yonadi
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose --profile all up -d --build --wait --wait-timeout 300 db mlflow api airflow
+      - run: curl -sf --retry 20 --retry-all-errors --retry-delay 2 localhost:8000/metrics
+      - run: docker compose exec -T airflow airflow dags list-import-errors --local
+      - if: failure()
+        run: docker compose --profile all logs --tail 80

@@ -1,0 +1,48 @@
+# Postgres. Diski bor, shuning uchun Deployment emas, StatefulSet: podning nomi (db-0) ham, diski ham doimiy.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: db}
+spec:
+  serviceName: db
+  selector: {matchLabels: {app: db}}
+  template:
+    metadata: {labels: {app: db}}
+    spec:
+      containers:
+        - name: db
+          image: pgvector/pgvector:pg17
+          ports: [{containerPort: 5432}]
+          env:
+            - {name: POSTGRES_USER, value: defect}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: defect, key: DB_PASSWORD}}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, defect]}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+      volumes: [{name: init, configMap: {name: db-init}}]
+  volumeClaimTemplates:                                # har pod o'z diskini oladi va o'lib qaytsa ham shuni topadi
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: {{ .Values.storage }}}}
+---
+apiVersion: v1
+kind: ConfigMap                                        # baza birinchi marta yonganda bajariladi
+metadata: {name: db-init}
+data:
+  init.sql: CREATE DATABASE mlflow;
+---
+apiVersion: v1
+kind: Service
+metadata: {name: db}
+spec:
+  clusterIP: None
+  selector: {app: db}
+  ports: [{port: 5432}]

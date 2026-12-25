@@ -1,0 +1,4 @@
+apiVersion: v2
+name: car-defect-ops
+description: Avtomobil shikoyatlarini o'qiydigan tizim
+version: 1.0.0

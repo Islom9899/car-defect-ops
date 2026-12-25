@@ -1,0 +1,12 @@
+# Docker'ga yuborilmaydigan narsalar: sirlar va og'ir papkalar image ichiga tushib qolmasin
+.git
+.venv
+.env
+**/__pycache__
+.pytest_cache
+.ruff_cache
+data
+mlruns
+tests
+backups
+deploy

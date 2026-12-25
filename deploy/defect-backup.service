@@ -1,0 +1,11 @@
+# Bitta zaxira. Uni odam emas, defect-backup.timer ishga tushiradi.
+[Unit]
+Description=Car Defect Ops zaxirasi
+Requires=defect.service
+After=defect.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/car-defect-ops
+EnvironmentFile=-/opt/car-defect-ops/.env
+ExecStart=/opt/car-defect-ops/deploy/backup.sh

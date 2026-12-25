@@ -1,0 +1,7 @@
+# Faqat o'zgartiriladigan narsalar shu yerda. Masalan: helm upgrade defect deploy/chart --set replicas=3
+image: car-defect-ops:1.0.0
+replicas: 2                      # API nusxalari: biri o'lsa, ikkinchisi javob berib turadi
+storage: 5Gi                     # disk: bazaga ham, model fayllariga ham shunchadan
+llm:
+  base_url: http://host.docker.internal:11434/v1      # klaster noutbukda bo'lsa, Mac'dagi Ollama
+  chat_model: qwen3:4b-instruct-2507-q4_K_M

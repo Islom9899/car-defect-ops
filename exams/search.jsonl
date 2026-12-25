@@ -1,0 +1,22 @@
+{"question": "brake pedal goes to the floor and the car does not stop", "team": "brakes"}
+{"question": "ABS warning light and stability control failure", "team": "brakes"}
+{"question": "steering wheel gets hard to turn or locks while driving", "team": "chassis"}
+{"question": "car pulls to one side, suspension noise over bumps", "team": "chassis"}
+{"question": "airbag warning light stays on, airbags did not deploy in a crash", "team": "restraint"}
+{"question": "seat belt buckle comes unlatched by itself", "team": "restraint"}
+{"question": "transmission jerks, slips or will not shift into gear", "team": "powertrain"}
+{"question": "car speeds up by itself without pressing the accelerator", "team": "powertrain"}
+{"question": "engine burns oil and suddenly seized", "team": "engine"}
+{"question": "engine stalls on the highway with no warning", "team": "engine"}
+{"question": "strong gasoline smell inside the cabin", "team": "fuel"}
+{"question": "sunroof exploded while driving", "team": "body"}
+{"question": "paint is peeling off the roof and hood", "team": "body"}
+{"question": "power tailgate or door does not open or latch", "team": "body"}
+{"question": "car brakes by itself although nothing is in front", "team": "adas"}
+{"question": "lane keeping assist pulls the car out of the lane", "team": "adas"}
+{"question": "instrument cluster screen goes black while driving", "team": "electrical"}
+{"question": "headlights are too dim or stop working at night", "team": "electrical"}
+{"question": "ICCU failure, the car lost power and will not charge", "pattern": "iccu|integrated charging"}
+{"question": "12 volt battery is dead again after replacement", "pattern": "12 ?-?v|battery"}
+{"question": "child's leg or finger trapped by a folding power seat", "pattern": "fold.{0,80}seat|seat.{0,80}fold"}
+{"question": "regenerative braking sudden slowdown brake lights do not turn on", "pattern": "regen"}

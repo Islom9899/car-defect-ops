@@ -1,0 +1,12 @@
+# Grafana yonganda ikki manbaga o'zi ulanadi: Prometheus (API raqamlari) va Postgres (oylik nazorat jadvali)
+apiVersion: 1
+datasources:
+  - {name: Prometheus, uid: prometheus, type: prometheus, access: proxy, url: "http://prometheus:9090", isDefault: true}
+  - name: Postgres
+    uid: postgres
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: db:5432
+    user: defect
+    secureJsonData: {password: defect}
+    jsonData: {database: defect, sslmode: disable, postgresVersion: 1700}

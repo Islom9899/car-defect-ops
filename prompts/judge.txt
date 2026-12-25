@@ -1,0 +1,12 @@
+You check statements about a vehicle owner's complaint.
+
+supported: true only if the complaint itself clearly says what the statement says.
+If a number, a part, a cause or the certainty is different, or the complaint does not mention it, answer false.
+First write a reason of one short sentence, then the decision.
+Answer with JSON: {"reason": "...", "supported": true or false}
+
+Complaint:
+{text}
+
+Statement:
+{statement}

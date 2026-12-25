@@ -1,0 +1,12 @@
+{"question": "How many complaints are in the database in total?", "tool": "count", "filters": {}}
+{"question": "How many complaints mention the ICCU?", "tool": "count", "filters": {"word": "ICCU"}}
+{"question": "How many brake complaints did the Kia Telluride get in 2024?", "tool": "count", "filters": {"make": "KIA", "model": "TELLURIDE", "team": "brakes", "since": "2024-01", "until": "2025-01"}}
+{"question": "How many complaints were received about the 2022 Hyundai Ioniq 5?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "IONIQ 5", "year": 2022}}
+{"question": "How many engine complaints did Hyundai Sonata owners send in 2021?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "SONATA", "team": "engine", "since": "2021-01", "until": "2022-01"}}
+{"question": "How many Genesis complaints came in March 2026?", "tool": "count", "filters": {"make": "GENESIS", "since": "2026-03", "until": "2026-04"}}
+{"question": "How many complaints about the 2020 Hyundai Palisade are about body parts?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "PALISADE", "year": 2020, "team": "body"}}
+{"question": "How many airbag, seat belt or seat complaints did Kia get in the first half of 2025?", "tool": "count", "filters": {"make": "KIA", "team": "restraint", "since": "2025-01", "until": "2025-07"}}
+{"question": "Which month had the most complaints that mention the ICCU, and how many were there?", "tool": "by_month", "filters": {"word": "ICCU"}}
+{"question": "In which month of 2023 did Kia get the most complaints, and how many?", "tool": "by_month", "filters": {"make": "KIA", "since": "2023-01", "until": "2024-01"}}
+{"question": "Which month had the most Hyundai Palisade complaints about seats and belts in 2026, and how many?", "tool": "by_month", "filters": {"make": "HYUNDAI", "model": "PALISADE", "team": "restraint", "since": "2026-01", "until": "2027-01"}}
+{"question": "How many complaints mention a sunroof on the Kia Sorento?", "tool": "count", "filters": {"make": "KIA", "model": "SORENTO", "word": "sunroof"}}

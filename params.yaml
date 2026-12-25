@@ -1,0 +1,55 @@
+# Loyihaning hamma sozlamasi shu yerda. Raqamni o'zgartirish uchun kodga tegmaysiz.
+data:
+  urls:                          # AQSH hukumatining ochiq ma'lumoti (NHTSA), har kuni yangilanadi
+    - https://static.nhtsa.gov/odi/ffdd/cmpl/COMPLAINTS_RECEIVED_2020-2024.zip
+    - https://static.nhtsa.gov/odi/ffdd/cmpl/COMPLAINTS_RECEIVED_2025-2026.zip
+  makes: [HYUNDAI, KIA, GENESIS]
+  until: "2026-12"               # shu oydan oldingi shikoyatlar olinadi: hammada bir xil raqam chiqsin
+  min_words: 8                   # bundan qisqa matn ("See attached document") o'rgatishga yaramaydi
+
+train:
+  model_name: defect-team        # modelning MLflow'dagi nomi
+  first_test_month: "2022-12"    # birinchi model shu oygacha o'rganadi va shu oyda sinaladi
+  max_features: 60000            # ko'pi bilan shuncha so'z va so'z juftligi
+  min_df: 3                      # kamida 3 ta shikoyatda uchragan so'zlar
+  alpha: 0.3                     # "yodlab olmaslik" kuchi: katta bo'lsa, model soddaroq
+
+gate:
+  min_accuracy: 0.80             # bundan yomon model hech qachon ishga tushmaydi
+
+monitor:
+  min_accuracy: 0.85             # oylik aniqlik shundan tushsa, model qayta o'rgatiladi
+  max_psi: 0.20                  # bashoratlar tarkibi shuncha o'zgarsa, qayta o'rgatiladi
+  word_ratio: 4                  # so'z o'tgan yildagidan kamida 4 barobar ko'p uchrasa, "yangi mavzu"
+
+api:
+  per_minute: {predict: 120, llm: 10}   # bitta mijozga daqiqasiga shuncha so'rov
+
+llm:
+  base_url: http://localhost:11434/v1          # Ollama. Boshqa server uchun: LLM_BASE_URL
+  chat_model: qwen3:4b-instruct-2507-q4_K_M
+  embed_base_url: http://localhost:11434/v1
+  embed_model: embeddinggemma
+  max_tokens: 700
+  timeout_s: 90
+
+rag:
+  since: "2025-01"               # shu oydan keyingi shikoyatlar qidiriladi (vektor yasash vaqt oladi)
+  top_k: 8                       # LLM'ga beriladigan eng yaqin shikoyatlar soni
+  document_prefix: "title: none | text: "              # embeddinggemma shu so'zlar bilan o'rgatilgan
+  query_prefix: "task: search result | query: "
+
+tune:                            # kichik LLM'ni o'zimiz o'rgatamiz
+  base: Qwen/Qwen3-1.7B-MLX-4bit      # Hugging Face, muallifning o'zi 4 bitga siqqan, 1 GB
+  until: "2025-01"               # shu oygacha: o'rgatish uchun. Keyingilari faqat imtihon uchun
+  per_team: 500                  # har jamoadan ko'pi bilan shuncha misol
+  iters: 1200
+  batch: 4
+  learning_rate: 0.0001
+
+exams:                           # shundan past bo'lsa, o'zgarish qabul qilinmaydi
+  extract: {team: 0.60, crash: 0.80, fire: 0.80, mileage: 0.90, speed_mph: 0.80}
+  search: {both: 0.70}
+  judge: {accuracy: 0.85}
+  ask: {right_outcome: 0.80, quotes_real: 0.85, supported: 0.85}
+  agent: {right_number: 0.80}
