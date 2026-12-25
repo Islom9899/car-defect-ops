@@ -22,7 +22,7 @@ services:
     build: {context: ., target: app}
     image: car-defect-ops:1.0.0
     restart: on-failure:5
-    environment: {MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"}   # fon ishlarisiz 2 GB o'rniga 0,4 GB xotira
+    environment: {MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false", MLFLOW_DISABLE_TELEMETRY: "true"}   # fon ishlarisiz 2 GB o'rniga 0,4 GB xotira
     command: >-
       mlflow server --host 0.0.0.0 --port 5000 --workers 1
       --backend-store-uri postgresql+psycopg://defect:defect@db:5432/mlflow
