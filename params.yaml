@@ -1,32 +1,32 @@
-# Loyihaning hamma sozlamasi shu yerda. Raqamni o'zgartirish uchun kodga tegmaysiz.
+# All settings of the project. To change a number you do not touch the code.
 data:
-  urls:                          # AQSH hukumatining ochiq ma'lumoti (NHTSA), har kuni yangilanadi
+  urls:                          # open data of the US government (NHTSA), updated every day
     - https://static.nhtsa.gov/odi/ffdd/cmpl/COMPLAINTS_RECEIVED_2020-2024.zip
     - https://static.nhtsa.gov/odi/ffdd/cmpl/COMPLAINTS_RECEIVED_2025-2026.zip
   makes: [HYUNDAI, KIA, GENESIS]
-  until: "2026-12"               # shu oydan oldingi shikoyatlar olinadi: hammada bir xil raqam chiqsin
-  min_words: 8                   # bundan qisqa matn ("See attached document") o'rgatishga yaramaydi
+  until: "2026-12"               # complaints before this month: everybody gets the same numbers
+  min_words: 8                   # shorter texts ("See attached document") teach nothing
 
 train:
-  model_name: defect-team        # modelning MLflow'dagi nomi
-  first_test_month: "2022-12"    # birinchi model shu oygacha o'rganadi va shu oyda sinaladi
-  max_features: 60000            # ko'pi bilan shuncha so'z va so'z juftligi
-  min_df: 3                      # kamida 3 ta shikoyatda uchragan so'zlar
-  alpha: 0.3                     # "yodlab olmaslik" kuchi: katta bo'lsa, model soddaroq
+  model_name: defect-team        # name of the model in MLflow
+  first_test_month: "2022-12"    # the first model learns up to this month and is tested on it
+  max_features: 60000            # at most this many words and word pairs
+  min_df: 3                      # words that appear in at least 3 complaints
+  alpha: 0.3                     # strength against learning by heart: higher means a simpler model
 
 gate:
-  min_accuracy: 0.80             # bundan yomon model hech qachon ishga tushmaydi
+  min_accuracy: 0.80             # a worse model never goes live
 
 monitor:
-  min_accuracy: 0.85             # oylik aniqlik shundan tushsa, model qayta o'rgatiladi
-  max_psi: 0.20                  # bashoratlar tarkibi shuncha o'zgarsa, qayta o'rgatiladi
-  word_ratio: 4                  # so'z o'tgan yildagidan kamida 4 barobar ko'p uchrasa, "yangi mavzu"
+  min_accuracy: 0.85             # monthly accuracy below this: the model is trained again
+  max_psi: 0.20                  # mix of predictions changed by more than this: trained again
+  word_ratio: 4                  # a word used at least 4 times more often than in the past year is a "new topic"
 
 api:
-  per_minute: {predict: 120, llm: 10}   # bitta mijozga daqiqasiga shuncha so'rov
+  per_minute: {predict: 120, llm: 10}   # requests per minute for one client
 
 llm:
-  base_url: http://localhost:11434/v1          # Ollama. Boshqa server uchun: LLM_BASE_URL
+  base_url: http://localhost:11434/v1          # Ollama. For another server: LLM_BASE_URL
   chat_model: qwen3:4b-instruct-2507-q4_K_M
   embed_base_url: http://localhost:11434/v1
   embed_model: embeddinggemma
@@ -34,20 +34,20 @@ llm:
   timeout_s: 90
 
 rag:
-  since: "2025-01"               # shu oydan keyingi shikoyatlar qidiriladi (vektor yasash vaqt oladi)
-  top_k: 8                       # LLM'ga beriladigan eng yaqin shikoyatlar soni
-  document_prefix: "title: none | text: "              # embeddinggemma shu so'zlar bilan o'rgatilgan
+  since: "2025-01"               # complaints from this month on are searched (making vectors takes time)
+  top_k: 8                       # number of closest complaints given to the LLM
+  document_prefix: "title: none | text: "              # embeddinggemma was trained with these words
   query_prefix: "task: search result | query: "
 
-tune:                            # kichik LLM'ni o'zimiz o'rgatamiz
-  base: Qwen/Qwen3-1.7B-MLX-4bit      # Hugging Face, muallifning o'zi 4 bitga siqqan, 1 GB
-  until: "2025-01"               # shu oygacha: o'rgatish uchun. Keyingilari faqat imtihon uchun
-  per_team: 500                  # har jamoadan ko'pi bilan shuncha misol
+tune:                            # a small LLM that we fine-tune ourselves
+  base: Qwen/Qwen3-1.7B-MLX-4bit      # Hugging Face, 4-bit version by the authors, 1 GB
+  until: "2025-01"               # up to this month: for tuning. Later months only for the exam
+  per_team: 500                  # at most this many examples per team
   iters: 1200
   batch: 4
   learning_rate: 0.0001
 
-exams:                           # shundan past bo'lsa, o'zgarish qabul qilinmaydi
+exams:                           # below these marks a change is not accepted
   extract: {team: 0.60, crash: 0.80, fire: 0.80, mileage: 0.90, speed_mph: 0.80}
   search: {both: 0.70}
   judge: {accuracy: 0.85}

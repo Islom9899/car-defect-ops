@@ -1,19 +1,19 @@
-# OGOHLANTIRISHLAR. Har biri bitta savol: "hozir odam aralashishi kerakmi?"
+# ALERTS. Each one is a question: "does a person have to act now?"
 groups:
   - name: defect
     rules:
       - alert: ApiDown
         expr: up{job="defect-api"} == 0
         for: 2m
-        annotations: {summary: "API ikki daqiqadan beri javob bermayapti"}
+        annotations: {summary: "The API has not answered for two minutes"}
       - alert: ApiErrors
         expr: sum(rate(defect_requests_total{status=~"5.."}[5m])) / sum(rate(defect_requests_total[5m])) > 0.05
         for: 5m
-        annotations: {summary: "So'rovlarning {{ $value | humanizePercentage }} qismi xato bilan tugayapti"}
+        annotations: {summary: "{{ $value | humanizePercentage }} of the requests end with an error"}
       - alert: PredictSlow
         expr: histogram_quantile(0.95, sum by (le) (rate(defect_request_seconds_bucket{path="/predict"}[5m]))) > 0.3
         for: 10m
-        annotations: {summary: "/predict sekinlashdi: 100 tadan 5 tasi {{ $value | humanizeDuration }} dan uzoq"}
+        annotations: {summary: "/predict is slow: 5 of 100 requests take longer than {{ $value | humanizeDuration }}"}
       - alert: LlmFailing
         expr: sum by (task) (increase(defect_llm_errors_total[10m])) > 3
-        annotations: {summary: "LLM {{ $labels.task }} 10 daqiqada {{ $value | humanize }} marta javob bermadi"}
+        annotations: {summary: "LLM job {{ $labels.task }} failed {{ $value | humanize }} times in 10 minutes"}

@@ -1,6 +1,6 @@
-# MLflow: yozuvlari bazada, model fayllari o'z diskida. Shuning uchun nusxasi bitta.
+# MLflow: records in the database, model files on its own disk. That is why there is one copy.
 apiVersion: v1
-kind: PersistentVolumeClaim                            # "menga shuncha disk kerak" degan ariza
+kind: PersistentVolumeClaim                            # a request that says "I need this much disk"
 metadata: {name: mlflow}
 spec:
   accessModes: [ReadWriteOnce]
@@ -11,7 +11,7 @@ kind: Deployment
 metadata: {name: mlflow}
 spec:
   selector: {matchLabels: {app: mlflow}}
-  strategy: {type: Recreate}                           # avval eskisi ketadi: diskni ikkovi birga ushlay olmaydi
+  strategy: {type: Recreate}                           # the old one leaves first: two cannot hold the same disk
   template:
     metadata: {labels: {app: mlflow}}
     spec:

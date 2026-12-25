@@ -1,13 +1,13 @@
-"""IMTIHON: LLM ishlarining sifatini raqam bilan o'lchaymiz. Prompt, model yoki qidiruv o'zgarsa, avval imtihon.
+"""EXAMS: the quality of every LLM job as a number. New prompt, model or search? The exam comes first.
 
-    python -m defect.evaluate extract     # formani to'g'ri to'ldiradimi?        (javob: egasining o'z formasi)
-    python -m defect.evaluate search      # kerakli shikoyatlarni topadimi?      (javob: egasi belgilagan jamoa)
-    python -m defect.evaluate judge       # hakam LLM'ning o'ziga ishonsa bo'ladimi?
-    python -m defect.evaluate ask         # iqtibosli javoblar to'g'rimi?        (hakam tekshiradi)
-    python -m defect.evaluate agent       # sonlar bazadagi bilan bir xilmi?     (javob: SQL)
-    python -m defect.evaluate all         # beshalasi ketma-ket
+    python -m defect.evaluate extract     # does it fill in the form right?      (answer key: the owner's own form)
+    python -m defect.evaluate search      # does it find the right complaints?   (answer key: the owner's team)
+    python -m defect.evaluate judge       # can the LLM judge itself be trusted?
+    python -m defect.evaluate ask         # are the answers with quotes right?   (checked by the judge)
+    python -m defect.evaluate agent       # are the numbers right?               (answer key: SQL)
+    python -m defect.evaluate all         # all five in a row
 
-To'g'ri javoblar boshqa LLM'dan emas, ma'lumotning o'zidan olinadi. Xatolar data/exams/ ga yoziladi: ularni o'qing.
+The right answers come from the data itself, not from another LLM. Mistakes go to data/exams/: read them.
 """
 import json
 import os
@@ -37,8 +37,8 @@ def questions(name: str) -> list[dict]:
 
 
 def truth(row) -> dict:
-    """Shikoyat egasining formasidan to'g'ri javoblar. Son matnda ko'rinmasa, uni so'ramaymiz: matnda yo'q narsani
-    LLM bila olmaydi. Formada ham, matnda ham bo'lmasa, to'g'ri javob: null."""
+    """Right answers from the owner's own form. A number that is not in the text is not asked for: the LLM cannot
+    know it. If it is neither in the form nor in the text, the right answer is null."""
     seen, low, out = agent.numbers(row.text), row.text.lower(), {"crash": row.crash, "fire": row.fire}
     for name, value, hint in (("speed_mph", row.speed, r"mph|miles per hour"),
                               ("mileage", row.miles, r"mile|odometer")):
@@ -50,8 +50,8 @@ def truth(row) -> dict:
 
 
 def exam_rows(n: int) -> pd.DataFrame:
-    """Imtihon shikoyatlari: 2025-yildan keyingilar (LLM'ni o'rgatishda ishlatilmagan). Avariya va yong'in kam
-    uchraydi, sonlar esa asosan telefon orqali kelganlarda bor: shuning uchun ularni ataylab ko'proq olamiz."""
+    """Exam complaints: from 2025 on (never used for fine-tuning). Crashes and fires are rare, and numbers are
+    mostly in complaints taken by phone, so we pick more of these on purpose."""
     df = load()
     df = df[(df.month >= params()["tune"]["until"]) & (df.teams.str.len() > 0)]
     parts = [df[df.crash], df[df.fire], df[(df.source == "phone") & (df.miles > 0)], df]
@@ -60,8 +60,8 @@ def exam_rows(n: int) -> pd.DataFrame:
 
 
 def classic_model(rows: pd.DataFrame) -> float:
-    """Raqib: MLOps qismidagi oddiy model ham xuddi shu shikoyatlarda jamoani topadi. U ham imtihon oylarini
-    ko'rmagan bo'lishi kerak, shuning uchun uni shu yerda, faqat eski shikoyatlardan qaytadan o'rgatamiz."""
+    """The rival: the plain model of the MLOps part names the team for the same complaints. It must not have seen
+    the exam months either, so we train it again here, on older complaints only."""
     df = load()
     past = df[(df.month < params()["tune"]["until"]) & (df.teams.str.len() == 1)]
     return float(hits(build_model(params()["train"]).fit(past.text, past.teams.str[0]), rows).mean())
@@ -83,7 +83,7 @@ def extract_exam(n: int = 200) -> tuple[dict, list]:
     marks: dict[str, list[bool]] = {}
     mistakes = []
     for row, (facts, _) in zip(rows, answers, strict=True):
-        good = {name: facts.get(name, "yo'q") == value for name, value in truth(row).items()}
+        good = {name: facts.get(name, "missing") == value for name, value in truth(row).items()}
         good["team"] = facts.get("team") in row.teams
         for name, ok in good.items():
             marks.setdefault(name, []).append(ok)
@@ -97,7 +97,7 @@ def extract_exam(n: int = 200) -> tuple[dict, list]:
 
 
 def search_exam() -> tuple[dict, list]:
-    """Topilgan 8 ta shikoyatdan nechtasi haqiqatan shu mavzuda? Uch xil qidiruvni solishtiramiz."""
+    """How many of the 8 complaints found are really about the topic? Compares three kinds of search."""
     scores, mistakes = {}, []
     with connect() as conn:
         for how in ("meaning", "words", "both"):
@@ -114,17 +114,17 @@ def search_exam() -> tuple[dict, list]:
 
 
 def judge(text: str, statement: str) -> bool:
-    """Hakam: gap shikoyatda haqiqatan aytilganmi?"""
+    """The judge: does the complaint really say this?"""
     words = extract.prompt("judge").replace("{text}", text).replace("{statement}", statement)
     return llm.fill([{"role": "user", "content": words}], "judge", Verdict)[0].supported
 
 
 def judge_exam(n: int = 100) -> tuple[dict, list]:
-    """Hakamni ham imtihon qilamiz: javobi bizga aniq ma'lum bo'lgan rost va yolg'on gaplar beramiz."""
+    """The judge has an exam too: true and false statements for which we know the answer."""
     df = load()
     df = df[(df.source == "phone") & (df.miles > 0) & (df.month >= params()["tune"]["until"])]
     df = df[[row.miles in agent.numbers(row.text) for row in df.itertuples()]].sample(n // 2, random_state=7)
-    other = df.sample(frac=1, random_state=8)                        # yolg'on gap uchun: boshqa shikoyatning raqami
+    other = df.sample(frac=1, random_state=8)                        # false statements: another car's numbers
     cases = []
     for row, wrong in zip(df.itertuples(), other.itertuples(), strict=True):
         miles = "The failure happened at about {0.miles:,} miles."
@@ -170,8 +170,8 @@ def agent_exam() -> tuple[dict, list]:
     right, proven, mistakes = [], [], []
     with connect() as conn:
         for q in questions("agent"):
-            fact = agent.TOOLS[q["tool"]][0](conn, **q["filters"])  # to'g'ri javob: asbobni o'zimiz ishlatamiz
-            number = max(fact.values())                              # count: yagona son, by_month: eng katta oy
+            fact = agent.TOOLS[q["tool"]][0](conn, **q["filters"])  # right answer: we run the tool ourselves
+            number = max(fact.values())                              # count: one number, by_month: the top month
             try:
                 got = agent.run(conn, q["question"])
             except llm.LLMError as e:
@@ -187,23 +187,23 @@ EXAMS = {"extract": extract_exam, "search": search_exam, "judge": judge_exam, "a
 
 
 def main(name: str, *size: str) -> bool:
-    """Bitta imtihon: ball, xatolar ro'yxati, MLflow'dagi yozuv va chegaradan o'tdimi?"""
-    mlflow.set_experiment(os.environ["MLFLOW_EXPERIMENT_NAME"])     # izlar shu bo'limga, ballar boshqasiga
+    """One exam: the score, the list of mistakes, the record in MLflow and pass or fail."""
+    mlflow.set_experiment(os.environ["MLFLOW_EXPERIMENT_NAME"])     # traces go here, scores to another experiment
     scores, mistakes = EXAMS[name](*map(int, size))
     report = DATA / "exams" / f"{name}.jsonl"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(json.dumps(m, ensure_ascii=False, default=str) for m in mistakes), encoding="utf-8")
-    used = os.getenv("LLM_EXTRACT_PROMPT", name) if name == "extract" else name      # qaysi prompt bilan?
+    used = os.getenv("LLM_EXTRACT_PROMPT", name) if name == "extract" else name      # with which prompt?
     mlflow.set_experiment("defect-llm-exams")
     with mlflow.start_run(run_name=name):
         mlflow.log_params({"exam": name, "model": llm.settings()["chat_model"], "prompt": used})
         mlflow.log_metrics(scores)
         mlflow.log_artifact(str(report))
-        if name != "search":                                         # qidiruvda prompt yo'q
+        if name != "search":                                         # the search has no prompt
             mlflow.log_text(extract.prompt(used), "prompt.txt")
     failed = [f"{k} {scores[k]:.2f} < {low}" for k, low in params()["exams"][name].items() if scores[k] < low]
     print(f"[exam] {name}: " + ", ".join(f"{k} {v:.2f}" for k, v in scores.items()))
-    print(f"[exam] {len(mistakes)} ta xato -> {report}" + (f"  YIQILDI: {failed}" if failed else "  O'TDI"))
+    print(f"[exam] {len(mistakes)} mistakes -> {report}" + (f"  FAILED: {failed}" if failed else "  PASSED"))
     return not failed
 
 

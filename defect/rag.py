@@ -1,9 +1,9 @@
-"""LLM, 2-ISH: savolga shikoyatlardan iqtibos keltirib javob berish (RAG: avval qidir, keyin javob ber).
+"""LLM JOB 2: answer a question with quotes from complaints (RAG: search first, then answer).
 
-    python -m defect.rag index                   # shikoyatlarga vektor qo'yadi (bir marta, keyin faqat yangilariga)
+    python -m defect.rag index                    # adds vectors to complaints (all once, later only new ones)
     python -m defect.rag "What do owners say about the ICCU?" model="IONIQ 5" since=2026-01
 
-Yo'li: savol -> qidiruv (ma'no + so'z) -> eng yaqin 8 ta shikoyat -> LLM -> har iqtibosni tekshirish -> javob
+The way: question -> search (meaning + words) -> 8 closest complaints -> LLM -> check every quote -> answer
 """
 import sys
 
@@ -15,8 +15,8 @@ from defect.config import connect, params
 from defect.extract import prompt
 from defect.guard import has_quote, is_attack
 
-# Filtrlar: berilmagani (NULL) hisobga olinmaydi. Qiymatlar SQL matniga yopishtirilmaydi, alohida yuboriladi:
-# shuning uchun foydalanuvchi savol orqali bazaga buyruq bera olmaydi (SQL injection).
+# Filters: those not given (NULL) are ignored. Values are sent separately, never glued into the SQL text,
+# so a user cannot give orders to the database through a question (SQL injection).
 FILTERS = """(%(make)s::text IS NULL OR make = upper(%(make)s))
   AND (%(model)s::text IS NULL OR model = upper(%(model)s))
   AND (%(year)s::int IS NULL OR year = %(year)s)
@@ -35,14 +35,14 @@ ORDER BY ts_rank_cd(words, any_word) DESC, id LIMIT 50"""
 
 
 def values(filters: dict) -> dict:
-    """SQL uchun hamma filtr nomi kerak: berilmaganlari NULL bo'ladi."""
+    """The SQL needs every filter name: those not given become NULL."""
     return {name: filters.get(name) or None for name in NAMES}
 
 
 class Claim(BaseModel):
-    complaint: int      # shikoyat raqami
-    quote: str          # shikoyatdan ko'chirilgan so'zlar
-    says: str           # egasi nima deyapti, bitta gap
+    complaint: int      # number of the complaint
+    quote: str          # words copied from the complaint
+    says: str           # what the owner says, one sentence
 
 
 class Claims(BaseModel):
@@ -50,7 +50,7 @@ class Claims(BaseModel):
 
 
 def index(batch: int = 64) -> int:
-    """Vektori yo'q shikoyatlarga vektor qo'yadi. Vaqt ketadigan ish, shuning uchun faqat so'nggi yillar olinadi."""
+    """Adds vectors to complaints that have none. This takes time, so only the last years are used."""
     cfg, done = params()["rag"], 0
     with connect() as conn:
         while rows := conn.execute(
@@ -62,15 +62,15 @@ def index(batch: int = 64) -> int:
                                 [(v, r[0]) for v, r in zip(vectors, rows, strict=True)])
             done += len(rows)
             if done % 1024 == 0:
-                print(f"[rag] {done:,} ta shikoyat tayyor")
-    print(f"[rag] jami {done:,} ta shikoyatga vektor qo'yildi")
+                print(f"[rag] {done:,} complaints done")
+    print(f"[rag] vectors added to {done:,} complaints in total")
     return done
 
 
 @mlflow.trace(span_type="RETRIEVER")
 def search(conn, question: str, how: str = "both", k: int | None = None, **filters) -> list[dict]:
-    """Savolga eng yaqin shikoyatlar. how: "meaning" (vektor), "words" (so'z) yoki "both" (ikkalasi birga).
-    Birlashtirish oddiy: har ro'yxatdagi o'rni qancha yuqori bo'lsa, shuncha ko'p ball (RRF usuli)."""
+    """Complaints closest to the question. how: "meaning" (vectors), "words" or "both".
+    Merging is simple: the higher the place in each list, the more points (reciprocal rank fusion)."""
     cfg = params()["rag"]
     args = values(filters) | {"question": question}
     lists = []
@@ -92,11 +92,11 @@ def search(conn, question: str, how: str = "both", k: int | None = None, **filte
 
 @mlflow.trace(span_type="CHAIN")
 def ask(conn, question: str, **filters) -> dict:
-    """Javob: iqtibosi tekshirilgan gaplar. Iqtibos shikoyatda so'zma-so'z topilmasa, gap tashlab yuboriladi."""
+    """Answer: statements with checked quotes. If a quote is not in the complaint word for word, it is dropped."""
     if is_attack(question):
         return {"status": "blocked", "claims": [], "dropped": 0}
     found = {d["id"]: d for d in search(conn, question, **filters)}
-    safe = [d for d in found.values() if not is_attack(d["text"])]  # ichida "buyruq" bor shikoyat LLM'ga berilmaydi
+    safe = [d for d in found.values() if not is_attack(d["text"])]  # complaints with orders in them stay out
     paper = '<complaint number="{id}">{year} {make} {model}. {text}</complaint>'
     papers = "\n".join(paper.format(**d) for d in safe)
     answer, reply = llm.fill([{"role": "system", "content": prompt("ask")},
@@ -106,7 +106,7 @@ def ask(conn, question: str, **filters) -> dict:
         "status": "answered" if proven else "unknown",
         "claims": [c.model_dump() | {k: str(found[c.complaint][k]) for k in ("received", "make", "model", "year")}
                    for c in proven],
-        "dropped": len(answer.claims) - len(proven),                 # isbotsiz bo'lgani uchun ko'rsatilmagan gaplar
+        "dropped": len(answer.claims) - len(proven),                 # statements hidden for lack of proof
         "seconds": round(reply.seconds, 1), "tokens": reply.input_tokens + reply.output_tokens,
     }
 

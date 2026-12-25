@@ -1,4 +1,4 @@
-# "Shu papkadagi JSON fayllarni dashboard qilib och" degan ko'rsatma
+# "Turn the JSON files in this folder into dashboards"
 apiVersion: 1
 providers:
   - {name: defect, type: file, options: {path: /etc/grafana/provisioning/dashboards}}

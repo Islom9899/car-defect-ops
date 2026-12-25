@@ -1,4 +1,4 @@
-"""LLM bilan ishlash: forma, qayta so'rash, imtihon javoblari va o'quv misollari."""
+"""Working with the LLM: the form, asking again, the answer key of the exam and the tuning examples."""
 import json
 from types import SimpleNamespace
 
@@ -22,14 +22,14 @@ def test_form_is_filled_and_private_data_never_leaves(server):
 
 
 def test_form_fits_the_strictest_server():
-    """Bedrock har obyektda "ortiqcha maydon yo'q" belgisini talab qiladi, son chegarasini esa rad etadi (400)."""
+    """Bedrock wants "no extra fields" stated in every object and refuses number limits (400)."""
     schema = llm.strict(extract.Facts.model_json_schema())
     assert schema["additionalProperties"] is False and "maximum" not in json.dumps(schema)
     assert llm.strict(rag.Claims.model_json_schema())["$defs"]["Claim"]["additionalProperties"] is False
 
 
 def test_prompt_names_every_field_of_its_form():
-    """Forma (schema) ni majburlamaydigan server ham bor: u holda LLM maydonlarni faqat promptdan biladi."""
+    """Some servers do not enforce the form (schema): then the LLM knows the fields only from the prompt."""
     for name, form in {"extract": extract.Facts, "ask": rag.Claim, "judge": evaluate.Verdict}.items():
         text = extract.prompt(name)
         assert "JSON" in text and all(field in text for field in form.model_fields)
@@ -64,14 +64,14 @@ AWS = "https://bedrock-runtime.ap-northeast-1.amazonaws.com"
 
 
 def test_bedrock_key_is_made_from_the_role(monkeypatch):
-    """AWS'da LLM kaliti hech qayerda saqlanmaydi, u serverning o'z rolidan yasaladi. Begona serverga bormaydi."""
+    """On AWS the LLM key is stored nowhere: it is made from the server's role. It never goes to other servers."""
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     assert llm.api_key(AWS + "/openai/v1").startswith("bedrock-api-key-")
     assert llm.api_key("http://localhost:11434/v1") is None
-    monkeypatch.setenv("LLM_API_KEY", "tayyor-kalit")
-    assert llm.api_key("http://gpu:8000/v1") == "tayyor-kalit"
+    monkeypatch.setenv("LLM_API_KEY", "ready-key")
+    assert llm.api_key("http://gpu:8000/v1") == "ready-key"
 
 
 def test_bedrock_vectors_go_through_the_same_door(monkeypatch):
@@ -91,7 +91,7 @@ def row(**changes):
 
 def test_truth_uses_only_numbers_that_the_text_shows():
     assert evaluate.truth(row()) == {"crash": False, "fire": False, "speed_mph": 45, "mileage": 97501}
-    assert "mileage" not in evaluate.truth(row(miles=50000))           # formada bor, matnda yo'q: so'ramaymiz
+    assert "mileage" not in evaluate.truth(row(miles=50000))           # in the form, not in the text: we do not ask
     assert evaluate.truth(row(text="It just stopped", speed=0, miles=0))["mileage"] is None
 
 
@@ -103,7 +103,7 @@ def test_tuning_examples_have_full_and_valid_answers():
 
 
 def test_exam_counts_mistakes(server, monkeypatch):
-    rows = load().head(3).copy()                                       # uchalasi "engine", tezligi 30, 31, 32
+    rows = load().head(3).copy()                                       # all three "engine", speeds 30, 31, 32
     monkeypatch.setattr(evaluate, "exam_rows", lambda n: rows)
 
     def answer(body):
@@ -116,12 +116,12 @@ def test_exam_counts_mistakes(server, monkeypatch):
 
 
 def test_exam_traces_never_mix_with_the_scores(server, monkeypatch):
-    def exam():                                                        # bitta savoldan iborat imtihon
+    def exam():                                                        # an exam with a single question
         server.answers = ["yes"]
         llm.chat([{"role": "user", "content": "are you there?"}], "judge")
         return {"both": 1.0}, []
     monkeypatch.setitem(evaluate.EXAMS, "search", exam)
-    assert evaluate.main("search") and evaluate.main("search")         # ball yozilgach ham yana so'raydi
+    assert evaluate.main("search") and evaluate.main("search")         # asks again after the scores are written
     mlflow.flush_trace_async_logging()
     scores = mlflow.get_experiment_by_name("defect-llm-exams").experiment_id
     assert len(mlflow.search_traces(locations=[scores])) == 0

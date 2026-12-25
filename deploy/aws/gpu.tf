@@ -1,9 +1,9 @@
-# IXTIYORIY va qimmat: videokartali server. Ichida vLLM, uning ichida o'zimiz o'rgatgan LLM.
-#   terraform apply -var gpu=true      yoqadi
-#   terraform apply                    o'chiradi, asosiy serverga tegmaydi
+# OPTIONAL and expensive: a server with a GPU. It runs vLLM with the LLM we fine-tuned.
+#   terraform apply -var gpu=true      switches it on
+#   terraform apply                    switches it off, the main server is not touched
 variable "gpu" { default = false }
 
-data "aws_ssm_parameter" "gpu_image" { # NVIDIA drayveri va Docker oldindan o'rnatilgan Ubuntu
+data "aws_ssm_parameter" "gpu_image" { # Ubuntu with NVIDIA driver and Docker already installed
   count = var.gpu ? 1 : 0
   name  = "/aws/service/deeplearning/ami/x86_64/base-oss-nvidia-driver-gpu-ubuntu-24.04/latest/ami-id"
 }
@@ -11,13 +11,13 @@ data "aws_ssm_parameter" "gpu_image" { # NVIDIA drayveri va Docker oldindan o'rn
 resource "aws_instance" "gpu" {
   count                                = var.gpu ? 1 : 0
   ami                                  = data.aws_ssm_parameter.gpu_image[0].insecure_value
-  instance_type                        = "g6.xlarge" # bitta NVIDIA L4, 24 GB. Tokioda soatiga 1,17 dollar
+  instance_type                        = "g6.xlarge" # one NVIDIA L4, 24 GB. $1.17 per hour in Tokyo
   iam_instance_profile                 = aws_iam_instance_profile.server.name
   vpc_security_group_ids               = [aws_security_group.server.id]
-  instance_initiated_shutdown_behavior = "terminate" # o'zi o'chsa, butunlay yo'qoladi: puli ham to'xtaydi
+  instance_initiated_shutdown_behavior = "terminate" # after its shutdown it disappears completely, and so does the bill
   user_data                            = <<-EOT
     #!/bin/bash
-    shutdown -h +180                                          # unutib qo'ysangiz ham, 3 soatdan keyin o'chadi
+    shutdown -h +180                                          # even if you forget it, it switches off after 3 hours
     command -v aws || snap install aws-cli --classic
     aws s3 cp --recursive s3://${aws_s3_bucket.box.bucket}/model /opt/model
     until docker info > /dev/null 2>&1; do sleep 2; done
@@ -26,7 +26,7 @@ resource "aws_instance" "gpu" {
       --default-chat-template-kwargs '{"enable_thinking": false}'
   EOT
   root_block_device {
-    volume_size = 150 # tayyor Ubuntu'ning o'zi 100 GB ga yaqin joy so'raydi
+    volume_size = 150 # the image itself needs almost 100 GB
     volume_type = "gp3"
     encrypted   = true
   }

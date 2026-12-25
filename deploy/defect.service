@@ -1,4 +1,4 @@
-# Server yonganda butun tizimni yoqadi, server o'chayotganda tartib bilan to'xtatadi.
+# Starts the whole system when the server boots, stops it in order when the server shuts down.
 [Unit]
 Description=Car Defect Ops
 Requires=docker.service

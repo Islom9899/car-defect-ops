@@ -1,27 +1,27 @@
-# Qisqa buyruqlar: "make data" deb yozsangiz, shu qatorning o'ng tomonidagi buyruq ishlaydi.
+# Short commands: "make data" runs the command on the right of that line.
 .PHONY: setup up all down data train months index exams serve tune-data tune tuned test lint audit
 RUN = uv run python -m
 
-setup:     ; uv sync                                            # kutubxonalar
-up:        ; docker compose up -d --build --wait db mlflow      # baza va MLflow (http://localhost:5001)
-all:       ; docker compose --profile all up -d --build         # hammasi: API, Airflow, Prometheus, Grafana ham
-down:      ; docker compose --profile all down                  # to'xtatish. Ma'lumotlar o'chmaydi
+setup:     ; uv sync                                            # libraries
+up:        ; docker compose up -d --build --wait db mlflow      # database and MLflow (http://localhost:5001)
+all:       ; docker compose --profile all up -d --build         # everything: API, Airflow, Prometheus and Grafana too
+down:      ; docker compose --profile all down                  # stop. The data stays
 
-data:      ; $(RUN) defect.data && $(RUN) defect.data db          # NHTSA fayllari -> CSV -> Postgres
-train:     ; $(RUN) defect.train                                 # birinchi model
-months:    ; $(RUN) defect.monitor 2023-01 2026-11               # 47 oy ketma-ket (Airflow ham shuni qiladi)
+data:      ; $(RUN) defect.data && $(RUN) defect.data db          # NHTSA files -> CSV -> Postgres
+train:     ; $(RUN) defect.train                                 # first model
+months:    ; $(RUN) defect.monitor 2023-01 2026-11               # 47 months in a row (Airflow does the same)
 serve:     ; DEFECT_OPEN=1 uv run uvicorn defect.serve:app        # API: http://localhost:8000/docs
 
-index:     ; $(RUN) defect.rag index                             # shikoyatlarga vektor qo'yish (Ollama kerak)
-exams:     ; $(RUN) defect.evaluate all                          # LLM ishlarining beshta imtihoni
-tune-data: ; $(RUN) defect.finetune data                         # kichik LLM uchun o'quv misollari
+index:     ; $(RUN) defect.rag index                             # add vectors to the complaints (needs Ollama)
+exams:     ; $(RUN) defect.evaluate all                          # the five exams of the LLM jobs
+tune-data: ; $(RUN) defect.finetune data                         # training examples for the small LLM
 tune:      ; uv run --group tune python -m defect.finetune train
-tuned:     ; uv run --group tune python -m defect.finetune serve # o'rgatilgan LLM: http://localhost:8081/v1
+tuned:     ; uv run --group tune python -m defect.finetune serve # the tuned LLM: http://localhost:8081/v1
 
 test:      ; uv run pytest -q
 lint:      ; uv run ruff check .
-# Bilib turib o'tkazilgani: pillow'ning rasm hisobidagi xatosi (25.12.2026). Tuzatilgani hali chiqmagan, biz esa
-# begona rasm ochmaymiz: pillow bizga mlflow bilan birga keladi. Yangi versiyasi chiqsa, shu qator o'chiriladi
+# Let through on purpose: a bug in pillow's image handling (2026-12-25). No fixed release yet, and we never open
+# images from strangers: pillow only comes along with mlflow. Delete this line when a new version is out
 KNOWN = --ignore-vuln CVE-2026-137940
 audit:     ; uv export --frozen --no-dev -o /tmp/req.txt >/dev/null \
              && uvx pip-audit -r /tmp/req.txt --disable-pip --require-hashes $(KNOWN)

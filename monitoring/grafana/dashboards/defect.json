@@ -14,7 +14,7 @@
  "annotations": {
   "list": [
    {
-    "name": "Model almashdi",
+    "name": "Model changed",
     "enable": true,
     "iconColor": "orange",
     "datasource": {
@@ -26,16 +26,16 @@
      "format": "table",
      "rawQuery": true,
      "editorMode": "code",
-     "rawSql": "SELECT month AS time, action || ' (' || reasons || ')' AS text FROM months WHERE action LIKE '%ishga tushdi'"
+     "rawSql": "SELECT month AS time, action || ' (' || reasons || ')' AS text FROM months WHERE action LIKE '%went live'"
     },
-    "rawQuery": "SELECT month AS time, action || ' (' || reasons || ')' AS text FROM months WHERE action LIKE '%ishga tushdi'"
+    "rawQuery": "SELECT month AS time, action || ' (' || reasons || ')' AS text FROM months WHERE action LIKE '%went live'"
    }
   ]
  },
  "panels": [
   {
    "type": "row",
-   "title": "Model har oy: hali ham yaxshimi?",
+   "title": "The model month by month: is it still good?",
    "collapsed": false,
    "gridPos": {
     "x": 0,
@@ -48,8 +48,8 @@
   },
   {
    "type": "timeseries",
-   "title": "Aniqlik: 100 shikoyatdan nechtasi to'g'ri jamoaga ketdi",
-   "description": "Uzuq chiziq: 85%. Bundan tushsa, model qayta o'rgatiladi.",
+   "title": "Accuracy: share of complaints sent to a right team",
+   "description": "Dashed line: 85%. Below it the model is trained again.",
    "gridPos": {
     "x": 0,
     "y": 1,
@@ -70,7 +70,7 @@
      "format": "time_series",
      "rawQuery": true,
      "editorMode": "code",
-     "rawSql": "SELECT month AS time, accuracy AS aniqlik FROM months ORDER BY month"
+     "rawSql": "SELECT month AS time, accuracy FROM months ORDER BY month"
     }
    ],
    "fieldConfig": {
@@ -117,8 +117,8 @@
   },
   {
    "type": "timeseries",
-   "title": "Tarkib o'zgarishi (PSI)",
-   "description": "Uzuq chiziq: 0.2. Bundan oshsa, shikoyatlar tarkibi jiddiy o'zgargan.",
+   "title": "Change in the mix of predictions (PSI)",
+   "description": "Dashed line: 0.2. Above it the mix of complaints has changed seriously.",
    "gridPos": {
     "x": 12,
     "y": 1,
@@ -186,8 +186,8 @@
   },
   {
    "type": "timeseries",
-   "title": "Yangi nuqsonni payqash: matnida ICCU bor shikoyatlar",
-   "description": "Elektromobillarning zaryadlash bloki. 2023-yil boshigacha bunday so'z umuman uchramagan.",
+   "title": "Noticing a new defect: complaints that mention the ICCU",
+   "description": "The charging unit of electric cars. The word never appeared before 2023.",
    "gridPos": {
     "x": 0,
     "y": 9,
@@ -238,7 +238,7 @@
   },
   {
    "type": "table",
-   "title": "Oylik jurnal: model qachon va nega almashdi",
+   "title": "Monthly log: when and why the model changed",
    "description": "",
    "gridPos": {
     "x": 12,
@@ -260,7 +260,7 @@
      "format": "table",
      "rawQuery": true,
      "editorMode": "code",
-     "rawSql": "SELECT to_char(month, 'YYYY-MM') AS oy, model, action AS natija, reasons AS sabab, new_words AS \"yangi so'zlar\" FROM months ORDER BY month DESC"
+     "rawSql": "SELECT to_char(month, 'YYYY-MM') AS month, model, action AS result, reasons AS reason, new_words AS \"new words\" FROM months ORDER BY month DESC"
     }
    ],
    "fieldConfig": {
@@ -274,7 +274,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "oy"
+       "options": "month"
       },
       "properties": [
        {
@@ -298,7 +298,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "natija"
+       "options": "result"
       },
       "properties": [
        {
@@ -310,7 +310,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "sabab"
+       "options": "reason"
       },
       "properties": [
        {
@@ -329,7 +329,7 @@
   },
   {
    "type": "row",
-   "title": "API: foydalanuvchi nimani ko'ryapti? (oxirgi 1 soat)",
+   "title": "API: what do users see? (last hour)",
    "collapsed": false,
    "gridPos": {
     "x": 0,
@@ -342,7 +342,7 @@
   },
   {
    "type": "timeseries",
-   "title": "Daqiqasiga so'rov",
+   "title": "Requests per minute",
    "description": "",
    "gridPos": {
     "x": 0,
@@ -395,8 +395,8 @@
   },
   {
    "type": "timeseries",
-   "title": "Javob vaqti (p95)",
-   "description": "100 so'rovdan 95 tasi shundan tez tugagan",
+   "title": "Response time (p95)",
+   "description": "95 of 100 requests were faster than this",
    "gridPos": {
     "x": 8,
     "y": 18,
@@ -448,7 +448,7 @@
   },
   {
    "type": "timeseries",
-   "title": "Xato bilan tugagan so'rovlar ulushi",
+   "title": "Share of failed requests",
    "description": "",
    "gridPos": {
     "x": 16,
@@ -518,7 +518,7 @@
   },
   {
    "type": "row",
-   "title": "LLM: qancha vaqt va token ketyapti? (oxirgi 1 soat)",
+   "title": "LLM: how much time and how many tokens? (last hour)",
    "collapsed": false,
    "gridPos": {
     "x": 0,
@@ -531,8 +531,8 @@
   },
   {
    "type": "timeseries",
-   "title": "LLM javob vaqti (p95)",
-   "description": "100 so'rovdan 95 tasi shundan tez tugagan",
+   "title": "LLM answer time (p95)",
+   "description": "95 of 100 requests were faster than this",
    "gridPos": {
     "x": 0,
     "y": 26,
@@ -584,7 +584,7 @@
   },
   {
    "type": "timeseries",
-   "title": "Daqiqasiga token",
+   "title": "Tokens per minute",
    "description": "",
    "gridPos": {
     "x": 8,
@@ -637,7 +637,7 @@
   },
   {
    "type": "stat",
-   "title": "LLM xatolari",
+   "title": "LLM errors",
    "description": "",
    "gridPos": {
     "x": 16,
@@ -694,7 +694,7 @@
   },
   {
    "type": "stat",
-   "title": "Model versiyasi",
+   "title": "Model version",
    "description": "",
    "gridPos": {
     "x": 20,

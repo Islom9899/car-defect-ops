@@ -1,6 +1,6 @@
-# AWS'da bitta server va unga kerak bo'lgan eng kam narsa.
-#   cd deploy/aws && terraform init && terraform apply      quradi, oldin nima qilishini ko'rsatib so'raydi
-#   terraform destroy                                       hammasini o'chiradi: hisoblagich to'xtaydi
+# One server on AWS and the minimum it needs.
+#   cd deploy/aws && terraform init && terraform apply      builds it, shows the plan and asks first
+#   terraform destroy                                       removes everything: the meter stops
 terraform {
   required_version = ">= 1.10"
   required_providers {
@@ -8,10 +8,10 @@ terraform {
   }
 }
 
-variable "region" { default = "ap-northeast-1" } # Tokio: bizga kerakli LLM ham shu yerda bor
-variable "server" { default = "t4g.large" }      # 2 yadro, 8 GB xotira, ARM: Mac'dagi kabi
+variable "region" { default = "ap-northeast-1" } # Tokyo: the LLM we need is here too
+variable "server" { default = "t4g.large" }      # 2 cores, 8 GB of memory, ARM: like the Mac
 variable "models" { default = ["mistral.ministral-3-8b-instruct", "amazon.titan-embed-text-v2:0"] }
-variable "image" { # Ubuntu 24.04. AWS shu manzilda uning eng yangi nusxasi raqamini saqlaydi
+variable "image" { # Ubuntu 24.04. AWS keeps the id of its newest image at this address
   default = "/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id"
 }
 
@@ -20,18 +20,18 @@ provider "aws" {
   default_tags { tags = { Project = "car-defect-ops" } }
 }
 
-# 1. OMBOR: loyiha shu yerdan serverga o'tadi, tungi zaxiralar shu yerga tushadi
+# 1. BUCKET: the project travels to the server through it, the nightly backups land here
 resource "aws_s3_bucket" "box" {
-  bucket_prefix = "car-defect-ops-" # davomini AWS qo'shadi: nom butun dunyoda yagona bo'lishi shart
-  force_destroy = true              # destroy ichidagi fayllarni ham o'chirsin (kompaniyada: false)
+  bucket_prefix = "car-defect-ops-" # AWS adds the rest: the name must be unique in the whole world
+  force_destroy = true              # destroy also removes the files inside (in a company: false)
 }
 
-resource "aws_s3_bucket_versioning" "box" { # fayl ustidan yozilsa ham, eski nusxasi qoladi
+resource "aws_s3_bucket_versioning" "box" { # an overwritten file keeps its old version
   bucket = aws_s3_bucket.box.id
   versioning_configuration { status = "Enabled" }
 }
 
-# 2. RUXSAT: server nima qila oladi? Yozilmagan hamma narsa taqiqlangan
+# 2. PERMISSIONS: what may the server do? Everything not listed is forbidden
 resource "aws_iam_role" "server" {
   name_prefix = "car-defect-ops-"
   assume_role_policy = jsonencode({
@@ -45,17 +45,17 @@ resource "aws_iam_role_policy" "server" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { # omborga qo'yadi va o'qiydi, lekin o'chira olmaydi
+      { # may put and read files in the bucket, but not delete them
         Effect   = "Allow"
         Action   = ["s3:PutObject", "s3:GetObject", "s3:ListBucket"]
         Resource = [aws_s3_bucket.box.arn, "${aws_s3_bucket.box.arn}/*"]
       },
-      { # faqat shu ikki LLM: biri javob yozadi, biri matnni vektorga aylantiradi
+      { # only these two LLMs: one writes answers, the other makes vectors
         Effect   = "Allow"
         Action   = "bedrock:InvokeModel"
         Resource = [for name in var.models : "arn:aws:bedrock:${var.region}::foundation-model/${name}"]
       },
-      { # LLM kaliti saqlanmaydi: server uni o'z rolidan yasaydi va ishlatadi
+      { # no stored LLM key: the server makes it from its own role
         Effect   = "Allow"
         Action   = "bedrock:CallWithBearerToken"
         Resource = "*"
@@ -64,7 +64,7 @@ resource "aws_iam_role_policy" "server" {
   })
 }
 
-resource "aws_iam_role_policy_attachment" "door" { # SSM: serverga portsiz kirish yo'li
+resource "aws_iam_role_policy_attachment" "door" { # SSM: a way into the server without open ports
   role       = aws_iam_role.server.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
@@ -74,10 +74,10 @@ resource "aws_iam_instance_profile" "server" {
   role        = aws_iam_role.server.name
 }
 
-# 3. TARMOQ: ichkaridan tashqariga yo'l bor, tashqaridan ichkariga birorta ham eshik yo'q
+# 3. NETWORK: a way out, but not a single door in
 resource "aws_security_group" "server" {
   name_prefix = "car-defect-ops-"
-  ingress     = [] # kimdir konsolda qo'lda eshik ochsa, keyingi apply uni yopadi
+  ingress     = [] # if somebody opens a door by hand in the console, the next apply closes it
   egress {
     from_port   = 0
     to_port     = 0
@@ -106,10 +106,10 @@ resource "aws_instance" "server" {
     encrypted   = true
   }
   metadata_options {
-    http_tokens                 = "required" # rol kalitini faqat yangi, himoyalangan yo'l bilan so'rasa bo'ladi
-    http_put_response_hop_limit = 2          # 2: konteyner ichidagi dastur ham so'ray olsin
+    http_tokens                 = "required" # the role key only over the new, protected way
+    http_put_response_hop_limit = 2          # 2: programs inside containers may ask too
   }
-  lifecycle { ignore_changes = [ami] } # Ubuntu'ning yangisi chiqsa, server buzilib qayta qurilmasin
+  lifecycle { ignore_changes = [ami] } # a newer Ubuntu image must not rebuild the server
 }
 
 output "server" { value = aws_instance.server.id }

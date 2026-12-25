@@ -1,20 +1,20 @@
-# Bitta fayldan ikki image:  docker compose build
-#   app      API, MLflow serveri va istalgan `python -m defect...` buyrug'i
-#   airflow  rasmiy Airflow + loyihaning o'z muhiti (ikkalasining kutubxonalari aralashmaydi)
+# Two images from one file:  docker compose build
+#   app      the API, the MLflow server and any `python -m defect...` command
+#   airflow  official Airflow + the project's own environment (their libraries never mix)
 FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
 
 FROM python:3.13-slim AS app
 COPY --from=uv /uv /bin/uv
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_NO_CACHE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
-# Avval faqat kutubxonalar: kod o'zgarsa, bu og'ir qatlam keshdan olinadi va yig'ish bir necha soniya bo'ladi
+# Libraries first: when only the code changes, this heavy layer comes from the cache and a build takes seconds
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 COPY params.yaml ./
 COPY prompts ./prompts
 COPY exams ./exams
 COPY defect ./defect
-# Dastur root bo'lib ishlamaydi. Kod root'niki bo'lib qoladi: app foydalanuvchisi uni o'zgartira olmaydi
+# The program does not run as root. The code still belongs to root: the app user cannot change it
 RUN useradd -m app && install -d -o app data /mlflow
 USER app
 EXPOSE 8000

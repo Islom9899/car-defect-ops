@@ -1,6 +1,6 @@
-# Bitta zaxira. Uni odam emas, defect-backup.timer ishga tushiradi.
+# One backup. Started by defect-backup.timer, not by a person.
 [Unit]
-Description=Car Defect Ops zaxirasi
+Description=Car Defect Ops backup
 Requires=defect.service
 After=defect.service
 

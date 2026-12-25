@@ -1,9 +1,9 @@
-"""LLM, 1-ISH: erkin yozilgan shikoyatdan aniq ma'lumot ajratish.
+"""LLM JOB 1: pull exact facts out of a freely written complaint.
 
     "While driving 45 MPH the brakes failed and I hit a pole. Mileage 97,501."
       -> team=brakes, crash=True, fire=False, speed_mph=45, mileage=97501
 
-    python -m defect.extract "matn"
+    python -m defect.extract "text"
 """
 import os
 import sys
@@ -17,7 +17,7 @@ from defect.data import TEAMS
 from defect.guard import redact
 
 
-class Facts(BaseModel):          # forma: LLM faqat shu maydonlarni, faqat shu turda to'ldira oladi
+class Facts(BaseModel):          # the form: the LLM can fill in only these fields, only with these types
     team: Literal[tuple(TEAMS)]
     crash: bool
     fire: bool
@@ -26,12 +26,12 @@ class Facts(BaseModel):          # forma: LLM faqat shu maydonlarni, faqat shu t
 
 
 def prompt(name: str) -> str:
-    """Prompt alohida faylda turadi: uni kod kabi versiyalaymiz va imtihondan o'tkazamiz."""
+    """The prompt lives in its own file: we version it like code and put it through an exam."""
     return (ROOT / "prompts" / f"{name}.txt").read_text(encoding="utf-8")
 
 
 def question(text: str, name: str | None = None) -> list[dict]:
-    """LLM'ga yuboriladigan xabar. O'zimiz o'rgatgan modelga qisqa prompt yetadi (LLM_EXTRACT_PROMPT)."""
+    """The message for the LLM. Our own fine-tuned model needs only a short prompt (LLM_EXTRACT_PROMPT)."""
     name = name or os.getenv("LLM_EXTRACT_PROMPT", "extract")
     return [{"role": "user", "content": prompt(name).replace("{text}", redact(text))}]
 
@@ -43,4 +43,4 @@ def extract(text: str) -> tuple[Facts, llm.Reply]:
 if __name__ == "__main__":
     facts, reply = extract(" ".join(sys.argv[1:]))
     print(facts.model_dump_json(indent=2))
-    print(f"{reply.seconds:.1f} soniya, {reply.input_tokens} token o'qidi, {reply.output_tokens} token yozdi")
+    print(f"{reply.seconds:.1f} seconds, {reply.input_tokens} tokens read, {reply.output_tokens} tokens written")

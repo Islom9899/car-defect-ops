@@ -1,12 +1,12 @@
-"""O'Z LLM'IMIZ: kichik modelni shikoyat formasini to'ldirishga o'rgatamiz (LoRA, Apple Silicon uchun mlx-lm).
+"""OUR OWN LLM: we teach a small model to fill in the complaint form (LoRA, mlx-lm on Apple Silicon).
 
-    python -m defect.finetune data       # misollar: data/tune/train.jsonl va valid.jsonl
-    python -m defect.finetune train      # o'rgatish
-    python -m defect.finetune serve      # o'rgatilgan modelni http://localhost:8081/v1 da ishga tushiradi
-    python -m defect.finetune base       # o'sha modelning o'rgatilmagani: "oldin va keyin"ni solishtirish uchun
+    python -m defect.finetune data       # examples: data/tune/train.jsonl and valid.jsonl
+    python -m defect.finetune train      # training
+    python -m defect.finetune serve      # starts the tuned model at http://localhost:8081/v1
+    python -m defect.finetune base       # the same model untuned: to compare "before and after"
 
-LoRA: modelning 1.7 milliard soniga tegmaymiz, yoniga kichkina "qo'shimcha daftar" (adapter) yozamiz.
-Imtihon o'sha-o'sha, faqat manzil boshqa:
+LoRA: the 1.7 billion numbers of the model stay as they are, we write a small extra notebook (adapter) next to them.
+The exam is the same, only the address changes:
     LLM_BASE_URL=http://localhost:8081/v1 LLM_CHAT_MODEL=default_model LLM_EXTRACT_PROMPT=extract_tuned \\
         python -m defect.evaluate extract
 """
@@ -25,9 +25,9 @@ FOLDER = DATA / "tune"
 
 
 def examples(df: pd.DataFrame, per_team: int) -> list[dict]:
-    """Savol-javob juftliklari. Javob egasining formasidan olinadi, LLM'dan emas. Faqat hamma maydoni aniqlar."""
+    """Question and answer pairs. The answer comes from the owner's form, not from an LLM. Only complete forms."""
     df = df[df.teams.str.len() == 1]
-    rare = df[df.crash | df.fire]                                    # avariya va yong'in kam: ularni ko'proq olamiz
+    rare = df[df.crash | df.fire]                                    # crashes and fires are rare: we take more
     groups = [part for _, part in df.groupby(df.teams.str[0])] + [rare]
     picked = pd.concat([part.sample(min(len(part), per_team), random_state=7) for part in groups])
     out = []
@@ -42,13 +42,13 @@ def examples(df: pd.DataFrame, per_team: int) -> list[dict]:
 
 def make_data() -> None:
     p, df = params()["tune"], load()
-    rows = examples(df[df.month < p["until"]], p["per_team"])        # imtihon oylari bu yerga kirmaydi
+    rows = examples(df[df.month < p["until"]], p["per_team"])        # the exam months stay out
     FOLDER.mkdir(parents=True, exist_ok=True)
     cut = len(rows) // 10
     for name, part in (("valid", rows[:cut]), ("train", rows[cut:])):
         text = "\n".join(json.dumps(r, ensure_ascii=False) for r in part)
         (FOLDER / f"{name}.jsonl").write_text(text + "\n", encoding="utf-8")
-    print(f"[tune] {len(rows) - cut:,} ta o'quv misoli, {cut} ta tekshiruv misoli -> {FOLDER}")
+    print(f"[tune] {len(rows) - cut:,} training examples, {cut} validation examples -> {FOLDER}")
 
 
 def command(what: str) -> list[str]:
@@ -66,4 +66,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "data":
         make_data()
     else:
-        subprocess.run(command(sys.argv[1]), check=True)     # noqa: S603 (buyruq o'zimizniki, begona matn yo'q)
+        subprocess.run(command(sys.argv[1]), check=True)     # noqa: S603 (our own command, no outside text)

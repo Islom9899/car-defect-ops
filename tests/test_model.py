@@ -1,4 +1,4 @@
-"""Model, versiyalar javoni va oylik nazorat."""
+"""Model, registry of versions and the monthly check."""
 from pathlib import Path
 
 import pytest
@@ -20,21 +20,21 @@ def test_first_model_becomes_champion(champion):
 
 def test_quiet_month_changes_nothing(champion):
     result = monitor.run_month("2023-01")
-    assert result["reasons"] == "" and result["action"] == "o'zgarish yo'q" and result["new_words"] == ""
-    assert monitor.retrain("2023-01") is None                         # sabab yo'q: Airflow'da "o'tkazib yuborildi"
+    assert result["reasons"] == "" and result["action"] == "no change" and result["new_words"] == ""
+    assert monitor.retrain("2023-01") is None                         # no reason: "skipped" in Airflow
 
 
 def test_new_defect_is_noticed_and_next_month_the_model_knows_it(champion):
     first = monitor.run_month("2023-02")
-    assert "iccu 60" in first["new_words"] and "tarkib o'zgardi" in first["reasons"]
-    assert "rad etildi" in first["action"]                # eski oylarda ICCU yo'q: o'rganadigan narsa ham yo'q
+    assert "iccu 60" in first["new_words"] and "mix changed" in first["reasons"]
+    assert "refused" in first["action"]                # no ICCU in the older months: nothing to learn from yet
     second = monitor.run_month("2023-03")
-    assert "ishga tushdi" in second["action"] and second["accuracy"] < 0.8
+    assert "went live" in second["action"] and second["accuracy"] < 0.8
     assert registry.version_of("previous") == champion and registry.version_of("champion") != champion
 
 
 def test_model_that_saw_the_future_is_not_tested_on_the_past(champion):
-    with pytest.raises(SystemExit, match="oldindan ko'rgan"):         # champion endi 2023-03 gacha o'rgangan
+    with pytest.raises(SystemExit, match="already seen"):         # by now the champion has learned up to 2023-03
         monitor.check("2023-01")
 
 
@@ -46,19 +46,19 @@ def test_months_file_has_one_row_per_month(champion):
 
 def test_worse_model_is_refused(champion):
     before = registry.version_of("champion")
-    assert not registry.gate("1", new=0.85, old=0.90)                 # hozirgisidan yomon
-    assert not registry.gate("1", new=0.50, old=None)                 # chegaradan past
+    assert not registry.gate("1", new=0.85, old=0.90)                 # worse than the present one
+    assert not registry.gate("1", new=0.50, old=None)                 # below the minimum
     assert registry.version_of("champion") == before
 
 
 def test_rollback_returns_previous_model_only_once():
     a, _ = train.train("2022-12")
     b, _ = train.train("2022-12")
-    registry.promote(a, "yaxshi")
-    registry.promote(b, "yomon chiqdi")
-    assert registry.rollback("aniqlik tushdi") == a == registry.version_of("champion")
+    registry.promote(a, "good")
+    registry.promote(b, "turned out bad")
+    assert registry.rollback("accuracy fell") == a == registry.version_of("champion")
     with pytest.raises(SystemExit):
-        registry.rollback("yana bir marta")
+        registry.rollback("once more")
 
 
 def test_list_shows_which_version_is_champion(champion, capsys):
@@ -83,4 +83,4 @@ def test_downloaded_copy_of_the_model_is_deleted(champion, monkeypatch):
     monkeypatch.setattr(registry.mlflow.sklearn, "load_model", watch)
     model = registry.load(champion)
     assert model.predict(["the brake pedal went to the floor"])[0] == "brakes"
-    assert folders[0] and not Path(folders[0]).exists()               # har yuklash diskda 40 MB qoldirmasin
+    assert folders[0] and not Path(folders[0]).exists()               # a loaded model must not leave 40 MB on disk

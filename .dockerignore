@@ -1,4 +1,4 @@
-# Docker'ga yuborilmaydigan narsalar: sirlar va og'ir papkalar image ichiga tushib qolmasin
+# Not sent to Docker: secrets and heavy folders must not end up inside an image
 .git
 .venv
 .env

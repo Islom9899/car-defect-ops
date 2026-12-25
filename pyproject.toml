@@ -1,7 +1,7 @@
 [project]
 name = "car-defect-ops"
 version = "1.0.0"
-description = "Car Defect Ops: avtomobil shikoyatlari ustida MLOps va LLMOps portfolio loyihasi"
+description = "Car Defect Ops: MLOps and LLMOps on public car complaints"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "pandas>=2.2",
@@ -22,7 +22,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.8"]
-tune = ["mlx-lm>=0.28; sys_platform == 'darwin' and platform_machine == 'arm64'"]   # faqat Apple Silicon
+tune = ["mlx-lm>=0.28; sys_platform == 'darwin' and platform_machine == 'arm64'"]   # Apple Silicon only
 
 [tool.uv]
 package = false
@@ -38,8 +38,8 @@ line-length = 116
 select = ["E4", "E5", "E7", "E9", "F", "I", "B", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-# S608 (SQL injection) o'chirilgan fayllar: SQL matniga faqat o'zimizning o'zgarmas bo'laklar qo'shiladi,
-# foydalanuvchi qiymatlari %(nom)s orqali alohida ketadi
+# Files without S608 (SQL injection): only our own constant pieces are put into the SQL text,
+# values from users travel separately as %(name)s
 "defect/data.py" = ["S608"]
 "defect/rag.py" = ["S608"]
 "defect/agent.py" = ["S608"]

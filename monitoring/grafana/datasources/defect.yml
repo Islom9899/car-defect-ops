@@ -1,4 +1,4 @@
-# Grafana yonganda ikki manbaga o'zi ulanadi: Prometheus (API raqamlari) va Postgres (oylik nazorat jadvali)
+# Grafana connects to two sources by itself: Prometheus (API numbers) and Postgres (table of monthly checks)
 apiVersion: 1
 datasources:
   - {name: Prometheus, uid: prometheus, type: prometheus, access: proxy, url: "http://prometheus:9090", isDefault: true}

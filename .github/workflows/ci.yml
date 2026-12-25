@@ -1,9 +1,9 @@
-# Har push'da GitHub'ning toza kompyuteri loyihani noldan yig'adi va tekshiradi.
+# On every push a clean GitHub computer builds the project from zero and checks it.
 name: ci
 on: [push, pull_request]
-permissions: {contents: read}          # bu ish loyihani faqat o'qiy oladi, o'zgartira olmaydi
+permissions: {contents: read}          # this job can only read the project, not change it
 jobs:
-  test:                                # 1) kod: uslub va hamma test, haqiqiy Postgres bilan
+  test:                                # 1) code: style and all tests, with a real Postgres
     runs-on: ubuntu-latest
     services:
       db:
@@ -17,16 +17,16 @@ jobs:
       - run: uv sync --frozen
       - run: make lint
       - run: make test
-  security:                            # 2) kutubxonalarda ma'lum zaiflik, kodda unutilgan parol bormi?
+  security:                            # 2) known holes in the libraries, forgotten passwords in the code?
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with: {fetch-depth: 0}         # gitleaks faqat oxirgi holatni emas, butun tarixni ko'radi
+        with: {fetch-depth: 0}         # gitleaks looks at the whole history, not only at the last state
       - uses: astral-sh/setup-uv@v10.4.2
       - run: make audit
       - uses: gitleaks/gitleaks-action@v3
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
-  system:                              # 3) testlar o'tsa: butun tizim yig'iladi va yonadi
+  system:                              # 3) after the tests: the whole system is built and started
     needs: test
     runs-on: ubuntu-latest
     steps:

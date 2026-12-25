@@ -1,4 +1,4 @@
-# Postgres. Diski bor, shuning uchun Deployment emas, StatefulSet: podning nomi (db-0) ham, diski ham doimiy.
+# Postgres. It has a disk, so it is a StatefulSet, not a Deployment: the pod keeps its name (db-0) and its disk.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata: {name: db}
@@ -27,14 +27,14 @@ spec:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: init, mountPath: /docker-entrypoint-initdb.d}
       volumes: [{name: init, configMap: {name: db-init}}]
-  volumeClaimTemplates:                                # har pod o'z diskini oladi va o'lib qaytsa ham shuni topadi
+  volumeClaimTemplates:                                # every pod gets its own disk and finds it again after a restart
     - metadata: {name: data}
       spec:
         accessModes: [ReadWriteOnce]
         resources: {requests: {storage: {{ .Values.storage }}}}
 ---
 apiVersion: v1
-kind: ConfigMap                                        # baza birinchi marta yonganda bajariladi
+kind: ConfigMap                                        # runs when the database starts for the first time
 metadata: {name: db-init}
 data:
   init.sql: CREATE DATABASE mlflow;

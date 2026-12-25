@@ -1,4 +1,4 @@
 apiVersion: v2
 name: car-defect-ops
-description: Avtomobil shikoyatlarini o'qiydigan tizim
+description: MLOps and LLMOps on public car complaints
 version: 1.0.0

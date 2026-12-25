@@ -1,6 +1,6 @@
-# Budilnik: har kuni 18:30 UTC, Seulda tungi 03:30. Server o'chiq bo'lgan bo'lsa, yonishi bilan bajaradi.
+# Alarm clock: every day at 18:30 UTC, 03:30 at night in Seoul. If the server was off, it runs after the boot.
 [Unit]
-Description=Car Defect Ops tungi zaxirasi
+Description=Car Defect Ops nightly backup
 
 [Timer]
 OnCalendar=*-*-* 18:30:00 UTC

@@ -1,13 +1,13 @@
-# API. Deployment nusxalarni sanab turadi, Service ularning hammasiga bitta manzil beradi.
+# API. The Deployment keeps the number of copies, the Service gives all of them one address.
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: api}
 spec:
   replicas: {{ .Values.replicas }}
-  selector: {matchLabels: {app: api}}                  # "app: api" yorlig'i bor podlar meniki
+  selector: {matchLabels: {app: api}}                  # pods with the label "app: api" are mine
   strategy:
-    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}    # avval yangisi tayyor bo'ladi, keyin eskisi ketadi
-  template:                                            # har nusxa shu qolipdan yasaladi
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}    # first the new one gets ready, then the old one leaves
+  template:                                            # every copy is made from this template
     metadata: {labels: {app: api}}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 1000}
@@ -16,7 +16,7 @@ spec:
           image: {{ .Values.image }}
           ports: [{containerPort: 8000}]
           env:
-            - name: DB_PASSWORD                        # parol chartda yo'q, Secret'dan keladi
+            - name: DB_PASSWORD                        # the password is not in the chart, it comes from a Secret
               valueFrom: {secretKeyRef: {name: defect, key: DB_PASSWORD}}
             - name: DEFECT_API_KEYS
               valueFrom: {secretKeyRef: {name: defect, key: DEFECT_API_KEYS}}
@@ -26,23 +26,23 @@ spec:
             - {name: LLM_EMBED_BASE_URL, value: "{{ .Values.llm.base_url }}"}
             - {name: LLM_CHAT_MODEL, value: "{{ .Values.llm.chat_model }}"}
             - {name: HOME, value: /tmp}
-          readinessProbe:                              # TAYYORMI? Yo'q bo'lsa, unga mijoz yuborilmaydi
+          readinessProbe:                              # READY? If not, no client is sent to it
             httpGet: {path: /health, port: 8000}
             periodSeconds: 5
-          livenessProbe:                               # TIRIKMI? Bir daqiqa jim tursa, qayta yoqiladi
+          livenessProbe:                               # ALIVE? Restarted after a minute of silence
             tcpSocket: {port: 8000}
             periodSeconds: 10
             failureThreshold: 6
-          lifecycle: {preStop: {sleep: {seconds: 5}}}  # ketishdan oldin: yangi mijoz kelmay qolishini kutadi
+          lifecycle: {preStop: {sleep: {seconds: 5}}}  # before leaving: waits until no new clients come
           resources:
-            requests: {cpu: 100m, memory: 512Mi}       # shuncha bo'sh joyi bor serverga qo'yiladi
-            limits: {memory: 1Gi}                      # bundan oshsa o'ldiriladi (137) va qayta yoqiladi
+            requests: {cpu: 100m, memory: 512Mi}       # goes to a server with this much free room
+            limits: {memory: 1Gi}                      # above this it is killed (137) and restarted
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true               # buzib kirgan odam ham faylga yoza olmaydi
+            readOnlyRootFilesystem: true               # even an intruder cannot write files
             capabilities: {drop: [ALL]}
           volumeMounts: [{name: tmp, mountPath: /tmp}]
-      volumes: [{name: tmp, emptyDir: {}}]             # yoziladigan yagona joy, pod bilan birga yo'qoladi
+      volumes: [{name: tmp, emptyDir: {}}]             # the only writable place, gone with the pod
 ---
 apiVersion: v1
 kind: Service

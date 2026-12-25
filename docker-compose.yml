@@ -1,28 +1,28 @@
-# Butun tizim bitta kompyuterda.
-#   docker compose up -d                               baza va MLflow: o'rganish uchun shu yetadi
-#   docker compose --profile all up -d --build         hammasi: API, Airflow, Prometheus, Grafana ham
-# LLM (Ollama) Docker'da EMAS, to'g'ridan-to'g'ri Mac'da ishlaydi: konteyner Apple videokartasini ko'rmaydi.
-# Portlar faqat 127.0.0.1 ga ochiladi: bir Wi-Fi'dagi begona kompyuter bazangizga ulana olmaydi.
+# The whole system on one computer.
+#   docker compose up -d                               database and MLflow: enough for learning
+#   docker compose --profile all up -d --build         everything: API, Airflow, Prometheus, Grafana too
+# The LLM (Ollama) is NOT in Docker, it runs directly on the Mac: a container cannot see the Apple GPU.
+# Ports open on 127.0.0.1 only: a stranger on the same Wi-Fi cannot reach the database.
 x-env: &env
   PG_DSN: postgresql://defect:defect@db:5432/defect
   MLFLOW_TRACKING_URI: http://mlflow:5000
-  LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}       # serverda .env dagisi ishlaydi
+  LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}       # on a server the value in .env wins
   LLM_EMBED_BASE_URL: ${LLM_EMBED_BASE_URL:-http://host.docker.internal:11434/v1}
 services:
-  db:                             # Postgres + pgvector: shikoyatlar, vektorlar, MLflow va Airflow jadvallari
+  db:                             # Postgres + pgvector: complaints, vectors, tables of MLflow and Airflow
     image: pgvector/pgvector:pg17
-    restart: on-failure:5                          # yiqilsa, Docker o'zi qayta yoqadi, besh martagacha
+    restart: on-failure:5                          # after a crash Docker restarts it, up to five times
     environment: {POSTGRES_USER: defect, POSTGRES_PASSWORD: defect, POSTGRES_DB: defect}
-    ports: ["127.0.0.1:5433:5432"]                 # 5433: kompyuterda boshqa Postgres bo'lsa, urishib qolmasin
+    ports: ["127.0.0.1:5433:5432"]                 # 5433: does not clash with another Postgres on this computer
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./deploy/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck: {test: [CMD, pg_isready, -U, defect], interval: 3s, retries: 20}
-  mlflow:                         # http://localhost:5001  tajribalar daftari va modellar javoni
+  mlflow:                         # http://localhost:5001  experiment tracking and model registry
     build: {context: ., target: app}
     image: car-defect-ops:1.0.0
     restart: on-failure:5
-    environment: {MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"}   # fon ishlarisiz 2 GB o'rniga 0,4 GB xotira
+    environment: {MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"}   # no background jobs: 0.4 GB of memory instead of 2 GB
     command: >-
       mlflow server --host 0.0.0.0 --port 5000 --workers 1
       --backend-store-uri postgresql+psycopg://defect:defect@db:5432/mlflow
@@ -38,30 +38,30 @@ services:
     image: car-defect-ops:1.0.0
     restart: on-failure:5
     profiles: [all]
-    environment: {<<: *env, DEFECT_OPEN: "${DEFECT_OPEN:-1}"}        # 1: kalitsiz, faqat o'z noutbukingizda
-    env_file: [{path: .env, required: false}]                      # serverda: API kalitlari, LLM manzili
+    environment: {<<: *env, DEFECT_OPEN: "${DEFECT_OPEN:-1}"}        # 1: no key, only on your own laptop
+    env_file: [{path: .env, required: false}]                      # on a server: API keys, address of the LLM
     ports: ["127.0.0.1:8000:8000"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on: {mlflow: {condition: service_healthy}}
-  airflow:                        # http://localhost:8080  oylik ish jadvali
+  airflow:                        # http://localhost:8080  schedule of the monthly job
     build: {context: ., target: airflow}
     image: car-defect-ops-airflow:1.0.0
     restart: on-failure:5
     profiles: [all]
     environment:
       <<: *env
-      DEFECT_START: ${DEFECT_START:-2023-01-01}                    # jadval shu oydan boshlanadi
+      DEFECT_START: ${DEFECT_START:-2023-01-01}                    # the schedule starts from this month
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://defect:defect@db:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__PARALLELISM: "2"
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"      # parolsiz: faqat o'z noutbukingizda
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"      # no password: only on your own laptop
     ports: ["127.0.0.1:8080:8080"]
     volumes:
       - ./dags:/opt/airflow/dags:ro
       - ./data:/app/data
     depends_on: {mlflow: {condition: service_healthy}}
-  prometheus:                     # http://localhost:9090  API raqamlarini yig'adi
+  prometheus:                     # http://localhost:9090  collects the numbers of the API
     image: prom/prometheus:v3.17.0
     restart: on-failure:5
     profiles: [all]
@@ -69,13 +69,13 @@ services:
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
-  grafana:                        # http://localhost:3000  hamma raqam bitta ekranda
+  grafana:                        # http://localhost:3000  all numbers on one screen
     image: grafana/grafana:13.4.0
     restart: on-failure:5
     profiles: [all]
     ports: ["127.0.0.1:3000:3000"]
     environment:
-      GF_AUTH_ANONYMOUS_ENABLED: "true"                  # kirmasdan ko'rish mumkin, o'zgartirish mumkin emas
+      GF_AUTH_ANONYMOUS_ENABLED: "true"                  # anyone may look without logging in, nobody can change anything
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/defect.json
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"

@@ -1,4 +1,4 @@
-# Prometheus har 15 soniyada API'ning /metrics sahifasini o'qib, sonlarni vaqti bilan saqlaydi.
+# Every 15 seconds Prometheus reads the /metrics page of the API and stores the numbers with their time.
 global: {scrape_interval: 15s, evaluation_interval: 15s}
 rule_files: [alerts.yml]
 scrape_configs:

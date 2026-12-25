@@ -1,4 +1,4 @@
-"""Ma'lumot tozalash: bitta shikoyat bitta qatorga yig'iladi, shaxsiy ma'lumot yo'qoladi."""
+"""Cleaning: one complaint becomes one row, and personal data disappears."""
 import zipfile
 
 import pandas as pd
@@ -9,7 +9,7 @@ from defect.guard import has_quote, is_attack, redact
 
 
 def line(**cells) -> str:
-    """Manbadagi kabi 51 ustunli qator yasaydi."""
+    """Makes a line with 51 columns, as in the source."""
     row = [""] * 51
     base = {"id": "1", "make": "KIA", "model": "SOUL", "year": "2016", "crash": "N", "fire": "N", "injured": "0",
             "part": "ENGINE", "state": "TX", "received": "20230115", "miles": "0", "source": "IVOQ", "speed": "0",
@@ -60,21 +60,21 @@ def test_values_get_right_types(tmp_path):
 def test_new_month_is_downloaded_only_when_it_is_missing(tmp_path, monkeypatch):
     asked = []
 
-    def source(until=None):                                        # manba: hozircha faqat 2023-04 gacha
+    def source(until=None):                                        # source: so far only up to 2023-04
         asked.append(until)
         return cleaned(tmp_path, [line(received="20230415")])
     monkeypatch.setattr(data, "build", source)
     monkeypatch.setattr(data, "to_postgres", lambda month: 0)
-    data.add_month("2023-03")                                      # CSV'da bor: hech narsa yuklanmaydi
+    data.add_month("2023-03")                                      # already in the CSV: nothing is downloaded
     assert asked == []
     data.add_month("2023-04")
     assert asked == ["2023-05"]
     with pytest.raises(SystemExit):
-        data.add_month("2023-05")                          # manbada ham yo'q: Airflow keyinroq qayta urinadi
+        data.add_month("2023-05")                          # not in the source either: Airflow tries again later
 
 
 def test_empty_server_downloads_the_month_by_itself(tmp_path, monkeypatch):
-    """Yangi serverda CSV hali yo'q. Oylik ish shu sababli yiqilmasin, o'zi yuklab olsin."""
+    """A new server has no CSV yet. The monthly job must not crash, it downloads the data itself."""
     asked, table = [], pd.DataFrame({"received": ["2026-12-05"]})
     monkeypatch.setattr(data, "CSV", tmp_path / "complaints.csv")
     monkeypatch.setattr(data, "build", lambda until: asked.append(until) or table)
@@ -98,4 +98,4 @@ def test_quote_must_be_word_for_word():
     source = "While driving at 60 MPH the car’s steering locked  without warning."
     assert has_quote("the car's steering locked without warning", source)
     assert not has_quote("the steering locked without any warning", source)
-    assert not has_quote("the car", source)                       # juda qisqa: isbot emas
+    assert not has_quote("the car", source)                       # too short: no proof

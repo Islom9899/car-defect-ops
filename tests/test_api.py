@@ -1,4 +1,4 @@
-"""API: kalit, limit, bashorat va nosozlikda o'zini tutishi."""
+"""API: key, limits, predictions and behaviour when something is down."""
 import mlflow
 import pytest
 from fastapi.testclient import TestClient
@@ -35,17 +35,17 @@ def test_health_and_metrics(api):
 
 def test_server_without_a_model_is_not_ready(api, monkeypatch):
     monkeypatch.setitem(serve.serving, "model", None)
-    assert api.get("/health").status_code == 503                        # Kubernetes unga so'rov yubormaydi
+    assert api.get("/health").status_code == 503                        # Kubernetes sends nothing to it
     assert api.post("/predict", json=TEXT).status_code == 503
 
 
 def test_key_is_required_unless_laptop_mode(api, monkeypatch):
-    monkeypatch.setenv("DEFECT_API_KEYS", "maxfiy-kalit")
+    monkeypatch.setenv("DEFECT_API_KEYS", "secret-key")
     assert api.post("/predict", json=TEXT).status_code == 401
-    assert api.post("/predict", json=TEXT, headers={"X-API-Key": "maxfiy-kalit"}).status_code == 200
+    assert api.post("/predict", json=TEXT, headers={"X-API-Key": "secret-key"}).status_code == 200
     monkeypatch.delenv("DEFECT_API_KEYS")
     monkeypatch.delenv("DEFECT_OPEN")
-    assert api.post("/predict", json=TEXT).status_code == 401           # kalit sozlanmagan server ochiq qolmaydi
+    assert api.post("/predict", json=TEXT).status_code == 401           # no keys configured: the server stays shut
 
 
 def test_llm_requests_are_limited(api, monkeypatch, server):
@@ -64,15 +64,15 @@ def test_private_data_in_a_question_never_reaches_the_llm(api, server, database)
 
 def test_dead_llm_gives_clear_answer(api, monkeypatch):
     def dead(url, body):
-        raise llm.LLMError("server o'chiq")
+        raise llm.LLMError("server is down")
     monkeypatch.setattr(llm, "post", dead)
     got = api.post("/extract", json=TEXT)
     assert got.status_code == 503 and got.headers["Retry-After"] == "10"
-    assert api.post("/predict", json=TEXT).status_code == 200           # LLM o'chiq bo'lsa ham model ishlaydi
+    assert api.post("/predict", json=TEXT).status_code == 200           # the model works even when the LLM is down
 
 
 def test_llm_request_does_not_wait_for_mlflow(api, monkeypatch, server):
-    """Iz qaysi bo'limga yozilishini har so'rovda MLflow'dan so'rasak, MLflow o'chganda mijoz ham kutib qoladi."""
+    """If every request asked MLflow where its trace belongs, clients would wait whenever MLflow is down."""
     section, asked = mlflow.get_experiment_by_name("defect-llm").experiment_id, []
     monkeypatch.setattr(MlflowClient, "get_experiment_by_name", lambda *a: asked.append(a))
     server.answers = [{"team": "brakes", "crash": False, "fire": False, "speed_mph": 45, "mileage": None}]

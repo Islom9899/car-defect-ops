@@ -1,8 +1,8 @@
-"""LLM, 3-ISH: agent. LLM sanashni bilmaydi va sonni to'qib yuborishi mumkin. Shuning uchun sonli savolda u
-o'zi javob bermaydi: asbob (tool) chaqiradi, asbob bazadan sanaydi, LLM natijani gapga aylantiradi.
+"""LLM JOB 3: agent. An LLM cannot count and may invent a number. So for "how many" questions it does not answer
+by itself: it calls a tool, the tool counts in the database, and the LLM puts the result into words.
 
     python -m defect.agent "How many brake complaints did the Kia Telluride get in 2024?"
-    python -m defect.agent mcp       # shu asboblarni boshqa agentlarga (Cursor, VS Code...) MCP orqali ochadi
+    python -m defect.agent mcp       # opens the same tools to other agents (Cursor, VS Code...) through MCP
 """
 import json
 import re
@@ -18,7 +18,7 @@ from defect.data import TEAMS
 from defect.extract import prompt
 
 
-class Filter(BaseModel, extra="forbid"):      # asbobning "tugmalari". Tavsiflari inglizcha: ularni LLM o'qiydi
+class Filter(BaseModel, extra="forbid"):      # the "buttons" of a tool, described for the LLM
     make: Literal[tuple(params()["data"]["makes"])] | None = None
     model: str | None = Field(None, description="car model, for example TELLURIDE, SONATA, IONIQ 5")
     year: int | None = Field(None, description="model year of the car, NOT the year when the complaint was sent")
@@ -58,7 +58,7 @@ MENU = [{"type": "function",
 
 @mlflow.trace(span_type="TOOL")
 def use(conn, name: str, arguments: str) -> dict | list:
-    """LLM so'ragan asbobni ishlatadi. Xato so'rasa, yiqilmaymiz: xatosini aytamiz, u o'zini tuzatadi."""
+    """Runs the tool the LLM asked for. A wrong call does not crash us: we name the mistake, it corrects itself."""
     try:
         function, form = TOOLS[name]
         return function(conn, **form.model_validate_json(arguments or "{}").model_dump())
@@ -72,13 +72,13 @@ def numbers(text: str) -> set[int]:
 
 @mlflow.trace(span_type="AGENT")
 def run(conn, question: str, max_steps: int = 5) -> dict:
-    """Agent halqasi: LLM -> asbob -> LLM -> ... -> javob. Qadamlar soni cheklangan: cheksiz aylanib qolmaydi."""
+    """The agent loop: LLM -> tool -> LLM -> ... -> answer. The number of steps is limited: no endless loops."""
     messages = [{"role": "system", "content": prompt("agent")}, {"role": "user", "content": question}]
     used, seen = [], question
     for _ in range(max_steps):
         reply = llm.chat(messages, "agent", tools=MENU)
         if not reply.tool_calls:
-            proven = numbers(reply.text) <= numbers(seen)      # har son asbob natijasidan yoki savoldan olinganmi?
+            proven = numbers(reply.text) <= numbers(seen)      # is every number from a tool or the question?
             return {"answer": reply.text.strip(), "numbers_proven": proven, "tools": used}
         messages.append({"role": "assistant", "content": reply.text, "tool_calls": reply.tool_calls})
         for call in reply.tool_calls:
@@ -87,11 +87,11 @@ def run(conn, question: str, max_steps: int = 5) -> dict:
             used.append({"tool": name, "arguments": arguments, "result": result[:300]})
             seen += arguments + result
             messages.append({"role": "tool", "tool_call_id": call.get("id", name), "content": result})
-    raise llm.LLMError(f"Agent {max_steps} qadamda javob topa olmadi")
+    raise llm.LLMError(f"The agent found no answer in {max_steps} steps")
 
 
 def serve_mcp() -> None:
-    """MCP: asboblarni boshqa dasturlarga ochadigan standart "rozetka". Asboblar faqat o'qiydi, o'chira olmaydi."""
+    """MCP: a standard socket that opens the tools to other programs. The tools can only read, never delete."""
     from mcp.server import MCPServer
     server = MCPServer("car-defect-ops")
 

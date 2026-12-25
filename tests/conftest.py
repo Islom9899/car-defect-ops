@@ -1,13 +1,13 @@
-"""Testlar uchun kichkina dunyo: vaqtinchalik papka, 9 jamoaning sun'iy shikoyatlari va soxta LLM server."""
+"""A small world for the tests: a temporary folder, made-up complaints for 9 teams and a fake LLM server."""
 import json
 import os
 import re
 import tempfile
 import zlib
 
-TMP = tempfile.mkdtemp(prefix="defect-test-")                           # haqiqiy data/ papkaga tegmaymiz
+TMP = tempfile.mkdtemp(prefix="defect-test-")                           # the real data/ folder is never touched
 os.environ["DEFECT_DATA"] = TMP
-os.environ["MLFLOW_TRACKING_URI"] = f"sqlite:///{TMP}/mlflow.db"        # server o'rnida bitta fayl
+os.environ["MLFLOW_TRACKING_URI"] = f"sqlite:///{TMP}/mlflow.db"        # one file instead of a server
 os.environ["PG_DSN"] = os.getenv("TEST_PG_DSN", "postgresql://defect:defect@localhost:5433/defect_test")
 os.environ["DEFECT_OPEN"] = "1"
 
@@ -37,7 +37,7 @@ SAYS = {
 
 
 def world() -> pd.DataFrame:
-    """Har oyda har jamoaga 12 tadan shikoyat. 2023-02 dan boshlab yangi nuqson chiqadi: ICCU."""
+    """12 complaints per team and month. From 2023-02 on there is a new defect: ICCU."""
     rows, number = [], 1000
     for month in pd.period_range("2022-08", "2023-03", freq="M").astype(str):
         for team in TEAMS:
@@ -60,7 +60,7 @@ def world() -> pd.DataFrame:
 
 @pytest.fixture(scope="session", autouse=True)
 def fresh_world() -> bool:
-    """Har ishga tushirishda toza boshlaymiz. Qaytaradi: Postgres yoqilganmi?"""
+    """Every run starts clean. Returns: is Postgres on?"""
     world().to_csv(CSV, index=False)
     for name in ("defect-train", "defect-llm", "defect-llm-exams"):
         mlflow.create_experiment(name, artifact_location=f"file://{TMP}/mlruns")
@@ -70,30 +70,30 @@ def fresh_world() -> bool:
         return True
     except psycopg.OperationalError:
         if os.getenv("CI"):
-            raise                                                       # CI'da baza bo'lishi shart
+            raise                                                       # in CI the database must be there
         return False
 
 
 @pytest.fixture(scope="module")
 def champion():
-    """Har test fayli toza javon va bitta birinchi model bilan boshlanadi. Qaytaradi: uning versiya raqami."""
+    """Every test file starts with an empty registry and one first model. Returns its version number."""
     try:
         MlflowClient().delete_registered_model(registry.NAME)
     except MlflowException:
-        pass                                                            # javon hali yo'q edi
+        pass                                                            # there was no registry yet
     version, accuracy = train.train("2022-12")
-    registry.gate(version, accuracy, None, "birinchi model")
+    registry.gate(version, accuracy, None, "first model")
     return version
 
 
 class FakeServer:
-    """LLM server o'rnida: so'rovlarni eslab qoladi, tayyor javoblarni navbati bilan qaytaradi."""
+    """Stands in for the LLM server: remembers the requests and returns prepared answers in turn."""
 
     def __init__(self):
         self.asked, self.answers = [], []
 
     def post(self, url: str, body: dict) -> dict:
-        if url.endswith("/embeddings"):                                 # so'zlardan yasalgan oddiy vektor
+        if url.endswith("/embeddings"):                                 # a simple vector made from the words
             vectors = np.zeros((len(body["input"]), 256))
             for i, text in enumerate(body["input"]):
                 for word in re.findall(r"[a-z]{3,}", text.lower()):
@@ -116,9 +116,9 @@ def server(monkeypatch):
 
 @pytest.fixture(scope="session")
 def database(fresh_world):
-    """Haqiqiy Postgres (test bazasi). Yoqilmagan bo'lsa, bazali testlar o'tkazib yuboriladi."""
+    """A real Postgres (test database). If it is off, the tests that need it are skipped."""
     if not fresh_world:
-        pytest.skip("Postgres yoqilmagan: make up")
+        pytest.skip("Postgres is off: make up")
     to_postgres()
 
 
