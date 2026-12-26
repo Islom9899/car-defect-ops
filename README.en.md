@@ -64,6 +64,16 @@ Measured on a laptop (MacBook Air M5, 16 GB) with the local model `qwen3:4b-inst
 | Answer "how many" questions (agent) | 47 questions | SQL | TBD |
 | LoRA fine-tuning of a 1.7B model | the same 199 complaints | the owner's own form | TBD |
 
+### What reading the wrong answers changed
+
+A score does not say why, so I read the wrong answers one by one. After each fix I measured again on **new** questions, not on the ones I had already seen.
+
+| What the wrong answers showed | Cause | Fix | On new questions |
+|---|---|---|---|
+| 31 of 38 "crash" mistakes were cars that burned without hitting anything | The prompt never said that a fire is not a crash | One sentence | TBD |
+| 5 of the agent's 7 wrong answers were counts with the wrong filter | Vague tool arguments such as `year` and `until` | Clearer names, and code finds the highest month instead of the LLM | TBD |
+| The same long complaints came up for unrelated questions | A ranking function that adds points for every repeated word | `ts_rank` instead of `ts_rank_cd` | 0.48 → 0.81 (28 questions) |
+
 ## What happens when a part fails
 
 I switched the parts off one by one. All 450 requests sent to `/predict` meanwhile got an answer.
