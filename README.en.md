@@ -57,12 +57,12 @@ Measured on a laptop (MacBook Air M5, 16 GB) with the local model `qwen3:4b-inst
 
 | Task | Questions | Where the right answer comes from | Result |
 |---|---|---|---|
-| Pull facts out of a complaint | 199 complaints | the owner's own form | TBD |
-| Find similar complaints | 22 questions | the part the owner ticked, or words in the text | TBD |
-| Test the LLM judge | 197 statements | statements known to be true or false | TBD |
-| Answer with quotes | 18 questions | source comparison and the judge | TBD |
-| Answer "how many" questions (agent) | 117 questions | SQL | TBD |
-| LoRA fine-tuning of a 1.7B model | the same 199 complaints | the owner's own form | TBD |
+| Pull facts out of a complaint | 199 complaints | the owner's own form | team 0.74 (the classic model above: 0.85), crash 0.88, fire 0.98, speed 0.95, mileage 0.99 |
+| Find similar complaints | 22 questions | the part the owner ticked, or words in the text | 0.90 of the top 8 (words alone 0.82, meaning alone 0.86) |
+| Test the LLM judge | 197 statements | statements known to be true or false | missed 0 of 97 false statements, refused 6 of 100 true ones |
+| Answer with quotes | 18 questions | source comparison and the judge | quotes that match the source 0.95 (code drops the rest), supported statements 0.87 by the judge (0.84 of 111 that a larger AI model read separately), answer or refuse decided right in 17 of 18 |
+| Answer "how many" questions (agent) | 117 questions | SQL | 111 of 117 |
+| LoRA fine-tuning of a 1.7B model | the same 199 complaints | the owner's own form | before → after training: team 0.00 → 0.80, crash 0.74 → 0.96, fire 0.94 → 0.96, prompt 570 → 189 tokens. Most forms were broken before the training, so I scored field by field. Exam time: 282 s for the 4B model above, 70 s for this one |
 
 ### What reading the wrong answers changed
 
@@ -72,8 +72,9 @@ A score does not say why, so I read the wrong answers one by one. After each fix
 |---|---|---|---|
 | 31 of 38 "crash" mistakes were cars that burned without hitting anything | The prompt only described what a crash is, and the crash field came before the fire field | The sentence "a fire is not a crash" did not help (41 → 45 mistakes). A clearer list of teams, asking about the fire first and two examples did | 41 → 25 crash mistakes (199 complaints). An exam of this size cannot tell which of the three did the most |
 | 5 of the agent's 7 wrong answers were counts with the wrong filter | Vague tool arguments such as `year` and `until` | Clearer names, and code finds the highest month instead of the LLM | 23 → 29 right (35 questions) |
-| The repaired agent filtered by a time and a brand nobody had asked for, and misspelled car names | A 4B model does not keep every written rule. A second repair with more detailed rules made it worse (60 → 56 right of 77), so I threw it away | The LLM only proposes the filters, code compares them with the question: a brand or time that was not asked for is dropped, a car name must exist in the data | TBD |
+| The repaired agent filtered by a time and a brand nobody had asked for, and misspelled car names | A 4B model does not keep every written rule. A second repair with more detailed rules made it worse (60 → 56 right of 77), so I threw it away | The LLM only proposes the filters, code compares them with the question: a brand or time that was not asked for is dropped, a car name must exist in the data | 26 → 35 right (40 questions written before the code) |
 | The judge let 8 of 10 false statements from real answers pass | The false statements in its exam were easy: only a number or a car name was different | One more line, "compare every word". Two longer instructions refused a third of the true statements, so I threw them away | 8 → 6 false ones passed, kappa 0.16 → 0.36 (71 statements, labelled by a larger AI model without seeing the judge's decisions). That is a small step, so I use the judge to compare versions and never to decide about a single statement |
+| 7 of 199 answers of the small model that I trained were broken JSON | All were complaints whose mileage is "unknown" or written like "114K". My code that builds the right answers had dropped such complaints as unclear: 1 of 2,752 training examples | Repaired the data, not the model settings, and trained again | 7 → 0 broken answers. On new complaints outside the exam: "unknown" 46 → 134 right of 134, "114K" 6 → 57 of 140 (85 examples of the first kind were added, only 6 of the second) |
 | The same long complaints came up for unrelated questions, and a fault code such as `P0017` was not found | A ranking function that treats common and rare words the same | Rare words count more (the core idea of BM25) | 0.80 → 0.90 (28 questions) |
 
 ## What happens when a part fails
