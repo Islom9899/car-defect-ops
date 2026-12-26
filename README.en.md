@@ -21,7 +21,7 @@ answers questions with quotes and counts complaints through SQL tools.
 | LLM evaluation | Five exams: extraction, search, LLM judge, quoted answers, agent. Right answers come from the owner's own form and from SQL |
 | Serving | FastAPI: API keys, per-minute limits, model swap without restart, Prometheus metrics and four alert rules |
 | Deployment | Docker Compose, Linux server (systemd, nightly backup), Kubernetes (Helm), AWS (Terraform) |
-| Size | 14 Python files, about 1,400 lines, 59 tests (15 of them on a real Postgres) |
+| Size | 14 Python files, about 1,500 lines, 74 tests (29 of them on a real Postgres) |
 
 ## Architecture
 
@@ -44,7 +44,7 @@ The first model learned from complaints up to November 2022. Then time moved for
 | Policy | Retrainings | Mean accuracy | Worst month |
 |---|---|---|---|
 | Never retrain | 0 | 0.855 | 0.781 |
-| **This project: only if accuracy < 0.85 or PSI > 0.2** | 8 | 0.876 | 0.834 |
+| **This project: only if accuracy < 0.85 or PSI > 0.2** | 8 | 0.877 | 0.834 |
 | Retrain every month | 47 | 0.880 | 0.844 |
 
 The new-word check first pointed at the charging unit of electric cars (ICCU) in the complaints of May 2023.
@@ -61,7 +61,7 @@ Measured on a laptop (MacBook Air M5, 16 GB) with the local model `qwen3:4b-inst
 | Find similar complaints | 22 questions | the part the owner ticked, or words in the text | TBD |
 | Test the LLM judge | 197 statements | statements known to be true or false | TBD |
 | Answer with quotes | 18 questions | source comparison and the judge | TBD |
-| Answer "how many" questions (agent) | 47 questions | SQL | TBD |
+| Answer "how many" questions (agent) | 117 questions | SQL | TBD |
 | LoRA fine-tuning of a 1.7B model | the same 199 complaints | the owner's own form | TBD |
 
 ### What reading the wrong answers changed
@@ -70,17 +70,18 @@ A score does not say why, so I read the wrong answers one by one. After each fix
 
 | What the wrong answers showed | Cause | Fix | On new questions |
 |---|---|---|---|
-| 31 of 38 "crash" mistakes were cars that burned without hitting anything | The prompt never said that a fire is not a crash | One sentence | TBD |
-| 5 of the agent's 7 wrong answers were counts with the wrong filter | Vague tool arguments such as `year` and `until` | Clearer names, and code finds the highest month instead of the LLM | TBD |
+| 31 of 38 "crash" mistakes were cars that burned without hitting anything | The prompt only described what a crash is, and the crash field came before the fire field | The sentence "a fire is not a crash" did not help (41 → 45 mistakes). A clearer list of teams, asking about the fire first and two examples did | 41 → 25 crash mistakes (199 complaints). An exam of this size cannot tell which of the three did the most |
+| 5 of the agent's 7 wrong answers were counts with the wrong filter | Vague tool arguments such as `year` and `until` | Clearer names, and code finds the highest month instead of the LLM | 23 → 29 right (35 questions) |
+| The repaired agent filtered by a time and a brand nobody had asked for, and misspelled car names | A 4B model does not keep every written rule. A second repair with more detailed rules made it worse (60 → 56 right of 77), so I threw it away | The LLM only proposes the filters, code compares them with the question: a brand or time that was not asked for is dropped, a car name must exist in the data | TBD |
 | The same long complaints came up for unrelated questions, and a fault code such as `P0017` was not found | A ranking function that treats common and rare words the same | Rare words count more (the core idea of BM25) | 0.80 → 0.90 (28 questions) |
 
 ## What happens when a part fails
 
-I switched the parts off one by one. All 450 requests sent to `/predict` meanwhile got an answer.
+I switched the parts off one by one. All 512 requests sent to `/predict` meanwhile got an answer.
 
 | Failure | Result |
 |---|---|
-| LLM server down | routing keeps working, requests that need the LLM get a 503 at once, an alert fires after 32 seconds |
+| LLM server down | routing keeps working, requests that need the LLM get a 503 at once, an alert fires after 39 seconds |
 | MLflow down | the model in memory keeps answering |
 | Database down | routing and extraction keep working, the first request after recovery is fine |
 | A worse new model | refused by the gate. If it got through anyway, one `rollback` command brings the old model back in about a minute |
@@ -96,7 +97,7 @@ make train && make months        # first model, then the 47 months
 make serve                       # http://localhost:8000/docs
 ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull embeddinggemma
 make index && make exams         # vectors, then the five LLM exams
-make test                        # 59 tests
+make test                        # 74 tests
 ```
 
 `make all` runs everything in containers, including the API, Airflow, Prometheus and Grafana.
