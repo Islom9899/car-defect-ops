@@ -24,9 +24,9 @@ def test_search_finds_the_right_topic(db, server, how):
 
 
 def test_search_respects_filters(db, server):
-    found = rag.search(db, "lost power", model="ioniq 5", since="2023-02", until="2023-03")
+    found = rag.search(db, "lost power", model="ioniq 5", since="2023-02", until="2023-02")
     assert found and {d["model"] for d in found} == {"IONIQ 5"}
-    assert rag.search(db, "lost power", model="ioniq 5", until="2023-02") == []
+    assert rag.search(db, "lost power", model="ioniq 5", until="2023-01") == []
 
 
 def test_only_proven_claims_are_shown(db, server):
@@ -69,6 +69,12 @@ def test_agent_gets_a_second_chance_after_a_wrong_call(db, server):
     server.answers = [call("count", '{"color": "red"}'), call("by_month", '{"model": "IONIQ 5"}'), "60 in 2023-02."]
     result = agent.run(db, "Which month had the most Ioniq 5 complaints?")
     assert "error" in result["tools"][0]["result"] and result["numbers_proven"]
+
+
+def test_code_finds_the_highest_month_not_the_llm(db):
+    peak = agent.by_month(db, model="IONIQ 5", since="2022-08", until="2023-02")
+    assert peak == {"highest_month": "2023-02", "complaints_in_it": 60, "months": {"2023-02": 60}}
+    assert agent.by_month(db, model="NO SUCH CAR")["complaints_in_it"] == 0
 
 
 def test_agent_cannot_run_forever(db, server):

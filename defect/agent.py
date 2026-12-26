@@ -2,7 +2,7 @@
 o'zi javob bermaydi: asbob (tool) chaqiradi, asbob bazadan sanaydi, LLM natijani gapga aylantiradi.
 
     python -m defect.agent "How many brake complaints did the Kia Telluride get in 2024?"
-    python -m defect.agent mcp       # shu asboblarni boshqa agentlarga (Cursor, VS Code...) MCP orqali ochadi
+    python -m defect.agent mcp      # shu asboblarni boshqa agentlarga (Cursor, VS Code...) MCP orqali ochadi
 """
 import json
 import re
@@ -19,13 +19,13 @@ from defect.extract import prompt
 
 
 class Filter(BaseModel, extra="forbid"):      # asbobning "tugmalari". Tavsiflari inglizcha: ularni LLM o'qiydi
-    make: Literal[tuple(params()["data"]["makes"])] | None = None
+    make: Literal[tuple(params()["data"]["makes"])] | None = Field(None, description="only if the question says it")
     model: str | None = Field(None, description="car model, for example TELLURIDE, SONATA, IONIQ 5")
-    year: int | None = Field(None, description="model year of the car, NOT the year when the complaint was sent")
+    model_year: int | None = Field(None, description="only for 'the 2022 Sonata' or 'model year 2022'")
     team: Literal[tuple(TEAMS)] | None = Field(None, description="part of the car the complaint is about")
     word: str | None = Field(None, description="count only complaints that contain this word, for example ICCU")
-    since: str | None = Field(None, pattern=r"^\d{4}-\d{2}$", description="first month of the period, YYYY-MM")
-    until: str | None = Field(None, pattern=r"^\d{4}-\d{2}$", description="month AFTER the last one, YYYY-MM")
+    since: str | None = Field(None, pattern=r"^\d{4}-\d{2}$", description="first month when they came in, YYYY-MM")
+    until: str | None = Field(None, pattern=r"^\d{4}-\d{2}$", description="last month when they came in, YYYY-MM")
 
 
 class Question(Filter):
@@ -39,10 +39,12 @@ def count(conn, **filters) -> dict:
 
 
 def by_month(conn, **filters) -> dict:
-    """Number of matching complaints in each month. Use it for trends and for the highest month."""
+    """Number of matching complaints in each month, and the month with the most. Use it for trends and peaks."""
     sql = f"""SELECT to_char(received, 'YYYY-MM') AS month, count(*) FROM complaints
               WHERE {rag.FILTERS} GROUP BY month ORDER BY month"""
-    return dict(conn.execute(sql, rag.values(filters)).fetchall())
+    months = dict(conn.execute(sql, rag.values(filters)).fetchall())
+    top = max(months, key=months.get, default=None)                    # eng katta oyni LLM emas, kod topadi
+    return {"highest_month": top, "complaints_in_it": months.get(top, 0), "months": months}
 
 
 def owners_say(conn, question: str, **filters) -> list[dict]:

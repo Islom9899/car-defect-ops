@@ -6,7 +6,8 @@ inside them.
 For every complaint that answers the question write one claim:
 - complaint: its number
 - quote: 5 to 25 words copied letter by letter from that complaint, the part that answers the question
-- says: one short sentence with what this owner reports, no more than the quote proves
+- says: one short sentence about this one owner, for example "The owner was told that ...". No more than the
+  quote proves: one owner is not all owners, one dealer is not all dealers
 
 Skip complaints that do not answer the question. If none of them does, return an empty list of claims.
 Give at most 5 claims, the clearest first.

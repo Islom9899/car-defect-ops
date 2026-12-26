@@ -1,7 +1,7 @@
 """OYLIK NAZORAT: yangi oyning shikoyatlari keldi. Model hali ham yaxshimi? Dunyoda nima o'zgardi?
 
-    python -m defect.monitor 2023-01 2026-11      # oylar ketma-ket, xuddi vaqt o'tayotgandek
-    python -m defect.monitor check 2026-12        # bitta oy, 1-qadam: tekshirish  (Airflow shu ikkisini chaqiradi)
+    python -m defect.monitor 2023-01 2026-11     # oylar ketma-ket, xuddi vaqt o'tayotgandek
+    python -m defect.monitor check 2026-12       # bitta oy, 1-qadam: tekshirish  (Airflow shu ikkisini chaqiradi)
     python -m defect.monitor retrain 2026-12      #           2-qadam: kerak bo'lsa, qayta o'rgatish
 
 Har oyda uchta o'lchov: aniqlik, PSI (bashoratlar tarkibi o'zgardimi) va yangi so'zlar (yangi muammo chiqdimi).

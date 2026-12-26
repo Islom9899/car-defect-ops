@@ -104,7 +104,7 @@ def test_tuning_examples_have_full_and_valid_answers():
 
 def test_exam_counts_mistakes(server, monkeypatch):
     rows = load().head(3).copy()                                       # uchalasi "engine", tezligi 30, 31, 32
-    monkeypatch.setattr(evaluate, "exam_rows", lambda n: rows)
+    monkeypatch.setattr(evaluate, "exam_rows", lambda n, seed: rows)
 
     def answer(body):
         n = next(i for i in rows.itertuples() if i.text in body["messages"][0]["content"])
@@ -113,6 +113,14 @@ def test_exam_counts_mistakes(server, monkeypatch):
     scores, mistakes = evaluate.extract_exam(3)
     assert scores["team"] == 1 and scores["mileage"] == 1 and scores["speed_mph"] == pytest.approx(1 / 3)
     assert [m["wrong"] for m in mistakes] == [["speed_mph"], ["speed_mph"]]
+
+
+def test_practice_set_has_no_exam_complaints(monkeypatch):
+    late = load().assign(month="2025-03", crash=lambda d: d.id % 4 == 0, fire=lambda d: d.id % 4 == 1)
+    monkeypatch.setattr(evaluate, "load", lambda: late)
+    exam, practice = evaluate.exam_rows(80), evaluate.exam_rows(80, 8)
+    assert len(exam) > 40 and len(practice) > 40 and not set(exam.id) & set(practice.id)
+    assert set(exam.id) == set(evaluate.exam_rows(80).id)              # imtihon har safar bir xil
 
 
 def test_exam_traces_never_mix_with_the_scores(server, monkeypatch):

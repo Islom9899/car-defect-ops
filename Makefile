@@ -7,14 +7,14 @@ up:        ; docker compose up -d --build --wait db mlflow      # baza va MLflow
 all:       ; docker compose --profile all up -d --build         # hammasi: API, Airflow, Prometheus, Grafana ham
 down:      ; docker compose --profile all down                  # to'xtatish. Ma'lumotlar o'chmaydi
 
-data:      ; $(RUN) defect.data && $(RUN) defect.data db          # NHTSA fayllari -> CSV -> Postgres
-train:     ; $(RUN) defect.train                                 # birinchi model
-months:    ; $(RUN) defect.monitor 2023-01 2026-11               # 47 oy ketma-ket (Airflow ham shuni qiladi)
-serve:     ; DEFECT_OPEN=1 uv run uvicorn defect.serve:app        # API: http://localhost:8000/docs
+data:      ; $(RUN) defect.data && $(RUN) defect.data db        # NHTSA fayllari -> CSV -> Postgres
+train:     ; $(RUN) defect.train                                # birinchi model
+months:    ; $(RUN) defect.monitor 2023-01 2026-11              # 47 oy ketma-ket (Airflow ham shuni qiladi)
+serve:     ; DEFECT_OPEN=1 uv run uvicorn defect.serve:app      # API: http://localhost:8000/docs
 
-index:     ; $(RUN) defect.rag index                             # shikoyatlarga vektor qo'yish (Ollama kerak)
-exams:     ; $(RUN) defect.evaluate all                          # LLM ishlarining beshta imtihoni
-tune-data: ; $(RUN) defect.finetune data                         # kichik LLM uchun o'quv misollari
+index:     ; $(RUN) defect.rag index                            # shikoyatlarga vektor qo'yish (Ollama kerak)
+exams:     ; $(RUN) defect.evaluate all                         # LLM ishlarining beshta imtihoni
+tune-data: ; $(RUN) defect.finetune data                        # kichik LLM uchun o'quv misollari
 tune:      ; uv run --group tune python -m defect.finetune train
 tuned:     ; uv run --group tune python -m defect.finetune serve # o'rgatilgan LLM: http://localhost:8081/v1
 

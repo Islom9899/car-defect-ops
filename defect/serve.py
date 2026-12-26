@@ -1,6 +1,6 @@
 """API: tizimning "peshtaxtasi". Boshqa dasturlar modelga va LLM'ga shu yerdan murojaat qiladi.
 
-    uvicorn defect.serve:app --port 8000       # keyin brauzerda: http://localhost:8000/docs
+    uvicorn defect.serve:app --port 8000      # keyin brauzerda: http://localhost:8000/docs
 
     /predict   matn -> jamoa (bizning model: millisoniyalar, bepul)
     /extract   matn -> to'ldirilgan forma (LLM: soniyalar)
@@ -118,7 +118,7 @@ class Ask(BaseModel):
     question: str = Field(min_length=3, max_length=500, examples=["What do owners say about the ICCU?"])
     make: str | None = Field(None, examples=["HYUNDAI"])
     model: str | None = Field(None, examples=["IONIQ 5"])
-    year: int | None = None
+    model_year: int | None = None
     team: str | None = None
     since: str | None = Field(None, pattern=r"^\d{4}-\d{2}$", examples=["2026-01"])
     until: str | None = Field(None, pattern=r"^\d{4}-\d{2}$")

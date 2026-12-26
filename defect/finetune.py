@@ -1,9 +1,9 @@
 """O'Z LLM'IMIZ: kichik modelni shikoyat formasini to'ldirishga o'rgatamiz (LoRA, Apple Silicon uchun mlx-lm).
 
-    python -m defect.finetune data       # misollar: data/tune/train.jsonl va valid.jsonl
-    python -m defect.finetune train      # o'rgatish
-    python -m defect.finetune serve      # o'rgatilgan modelni http://localhost:8081/v1 da ishga tushiradi
-    python -m defect.finetune base       # o'sha modelning o'rgatilmagani: "oldin va keyin"ni solishtirish uchun
+    python -m defect.finetune data      # misollar: data/tune/train.jsonl va valid.jsonl
+    python -m defect.finetune train     # o'rgatish
+    python -m defect.finetune serve     # o'rgatilgan modelni http://localhost:8081/v1 da ishga tushiradi
+    python -m defect.finetune base      # o'sha modelning o'rgatilmagani: "oldin va keyin"ni solishtirish uchun
 
 LoRA: modelning 1.7 milliard soniga tegmaymiz, yoniga kichkina "qo'shimcha daftar" (adapter) yozamiz.
 Imtihon o'sha-o'sha, faqat manzil boshqa:

@@ -1,8 +1,8 @@
 """MA'LUMOT: NHTSA shikoyatlarini yuklab oladi va bitta toza CSV fayl yasaydi.
 
-    python -m defect.data             # zip fayllar (124 MB) -> data/complaints.csv
-    python -m defect.data db          # CSV -> Postgres
-    python -m defect.data 2026-12     # shu oy CSV'da bormi? Yo'q bo'lsa, yangi fayl yuklaydi (Airflow chaqiradi)
+    python -m defect.data            # zip fayllar (124 MB) -> data/complaints.csv
+    python -m defect.data db         # CSV -> Postgres
+    python -m defect.data 2026-12    # shu oy CSV'da bormi? Yo'q bo'lsa, yangi fayl yuklaydi (Airflow chaqiradi)
 """
 import io
 import sys

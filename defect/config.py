@@ -9,7 +9,7 @@ import yaml
 from pgvector.psycopg import register_vector
 
 ROOT = Path(__file__).resolve().parent.parent          # loyiha papkasi
-DATA = Path(os.getenv("DEFECT_DATA", ROOT / "data"))    # CSV, MLflow bazasi va hisobotlar
+DATA = Path(os.getenv("DEFECT_DATA", ROOT / "data"))   # CSV, MLflow bazasi va hisobotlar
 CSV = DATA / "complaints.csv"
 
 # MLflow o'z sozlamalarini muhit o'zgaruvchilaridan oladi. setdefault: tashqarida berilgan bo'lsa, unga tegmaymiz

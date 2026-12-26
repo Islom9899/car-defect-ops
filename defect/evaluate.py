@@ -1,11 +1,11 @@
 """IMTIHON: LLM ishlarining sifatini raqam bilan o'lchaymiz. Prompt, model yoki qidiruv o'zgarsa, avval imtihon.
 
-    python -m defect.evaluate extract     # formani to'g'ri to'ldiradimi?        (javob: egasining o'z formasi)
-    python -m defect.evaluate search      # kerakli shikoyatlarni topadimi?      (javob: egasi belgilagan jamoa)
-    python -m defect.evaluate judge       # hakam LLM'ning o'ziga ishonsa bo'ladimi?
-    python -m defect.evaluate ask         # iqtibosli javoblar to'g'rimi?        (hakam tekshiradi)
-    python -m defect.evaluate agent       # sonlar bazadagi bilan bir xilmi?     (javob: SQL)
-    python -m defect.evaluate all         # beshalasi ketma-ket
+    python -m defect.evaluate extract    # formani to'g'ri to'ldiradimi?        (javob: egasining o'z formasi)
+    python -m defect.evaluate search     # kerakli shikoyatlarni topadimi?      (javob: egasi belgilagan jamoa)
+    python -m defect.evaluate judge      # hakam LLM'ning o'ziga ishonsa bo'ladimi?
+    python -m defect.evaluate ask        # iqtibosli javoblar to'g'rimi?        (hakam tekshiradi)
+    python -m defect.evaluate agent      # sonlar bazadagi bilan bir xilmi?     (javob: SQL)
+    python -m defect.evaluate all        # beshalasi ketma-ket
 
 To'g'ri javoblar boshqa LLM'dan emas, ma'lumotning o'zidan olinadi. Xatolar data/exams/ ga yoziladi: ularni o'qing.
 """
@@ -49,13 +49,16 @@ def truth(row) -> dict:
     return out
 
 
-def exam_rows(n: int) -> pd.DataFrame:
+def exam_rows(n: int, seed: int = 7) -> pd.DataFrame:
     """Imtihon shikoyatlari: 2025-yildan keyingilar (LLM'ni o'rgatishda ishlatilmagan). Avariya va yong'in kam
-    uchraydi, sonlar esa asosan telefon orqali kelganlarda bor: shuning uchun ularni ataylab ko'proq olamiz."""
+    uchraydi, sonlar esa asosan telefon orqali kelganlarda bor: shuning uchun ularni ataylab ko'proq olamiz.
+    seed=7 imtihonning o'zi. Boshqa son mashq to'plamini beradi: promptni o'shanda tuzatamiz."""
     df = load()
     df = df[(df.month >= params()["tune"]["until"]) & (df.teams.str.len() > 0)]
+    if seed != 7:
+        df = df[~df.id.isin(exam_rows(n).id)]                        # imtihon savollari mashqqa tushmasin
     parts = [df[df.crash], df[df.fire], df[(df.source == "phone") & (df.miles > 0)], df]
-    picked = pd.concat([part.sample(n // 4, random_state=7) for part in parts])
+    picked = pd.concat([part.sample(n // 4, random_state=seed) for part in parts])
     return picked.drop_duplicates("id")
 
 
@@ -67,8 +70,8 @@ def classic_model(rows: pd.DataFrame) -> float:
     return float(hits(build_model(params()["train"]).fit(past.text, past.teams.str[0]), rows).mean())
 
 
-def extract_exam(n: int = 200) -> tuple[dict, list]:
-    table = exam_rows(n)
+def extract_exam(n: int = 200, seed: int = 7) -> tuple[dict, list]:
+    table = exam_rows(n, seed)
     rows = list(table.itertuples())
 
     def one(row):
@@ -171,7 +174,7 @@ def agent_exam() -> tuple[dict, list]:
     with connect() as conn:
         for q in questions("agent"):
             fact = agent.TOOLS[q["tool"]][0](conn, **q["filters"])  # to'g'ri javob: asbobni o'zimiz ishlatamiz
-            number = max(fact.values())                              # count: yagona son, by_month: eng katta oy
+            number = fact.get("complaints", fact.get("complaints_in_it"))    # count yoki by_month: eng katta oy
             try:
                 got = agent.run(conn, q["question"])
             except llm.LLMError as e:

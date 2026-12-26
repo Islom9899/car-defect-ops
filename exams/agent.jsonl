@@ -1,12 +1,47 @@
 {"question": "How many complaints are in the database in total?", "tool": "count", "filters": {}}
 {"question": "How many complaints mention the ICCU?", "tool": "count", "filters": {"word": "ICCU"}}
-{"question": "How many brake complaints did the Kia Telluride get in 2024?", "tool": "count", "filters": {"make": "KIA", "model": "TELLURIDE", "team": "brakes", "since": "2024-01", "until": "2025-01"}}
-{"question": "How many complaints were received about the 2022 Hyundai Ioniq 5?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "IONIQ 5", "year": 2022}}
-{"question": "How many engine complaints did Hyundai Sonata owners send in 2021?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "SONATA", "team": "engine", "since": "2021-01", "until": "2022-01"}}
-{"question": "How many Genesis complaints came in March 2026?", "tool": "count", "filters": {"make": "GENESIS", "since": "2026-03", "until": "2026-04"}}
-{"question": "How many complaints about the 2020 Hyundai Palisade are about body parts?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "PALISADE", "year": 2020, "team": "body"}}
-{"question": "How many airbag, seat belt or seat complaints did Kia get in the first half of 2025?", "tool": "count", "filters": {"make": "KIA", "team": "restraint", "since": "2025-01", "until": "2025-07"}}
+{"question": "How many brake complaints did the Kia Telluride get in 2024?", "tool": "count", "filters": {"make": "KIA", "model": "TELLURIDE", "team": "brakes", "since": "2024-01", "until": "2024-12"}}
+{"question": "How many complaints were received about the 2022 Hyundai Ioniq 5?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "IONIQ 5", "model_year": 2022}}
+{"question": "How many engine complaints did Hyundai Sonata owners send in 2021?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "SONATA", "team": "engine", "since": "2021-01", "until": "2021-12"}}
+{"question": "How many Genesis complaints came in March 2026?", "tool": "count", "filters": {"make": "GENESIS", "since": "2026-03", "until": "2026-03"}}
+{"question": "How many complaints about the 2020 Hyundai Palisade are about body parts?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "PALISADE", "model_year": 2020, "team": "body"}}
+{"question": "How many airbag, seat belt or seat complaints did Kia get in the first half of 2025?", "tool": "count", "filters": {"make": "KIA", "team": "restraint", "since": "2025-01", "until": "2025-06"}}
 {"question": "Which month had the most complaints that mention the ICCU, and how many were there?", "tool": "by_month", "filters": {"word": "ICCU"}}
-{"question": "In which month of 2023 did Kia get the most complaints, and how many?", "tool": "by_month", "filters": {"make": "KIA", "since": "2023-01", "until": "2024-01"}}
-{"question": "Which month had the most Hyundai Palisade complaints about seats and belts in 2026, and how many?", "tool": "by_month", "filters": {"make": "HYUNDAI", "model": "PALISADE", "team": "restraint", "since": "2026-01", "until": "2027-01"}}
+{"question": "In which month of 2023 did Kia get the most complaints, and how many?", "tool": "by_month", "filters": {"make": "KIA", "since": "2023-01", "until": "2023-12"}}
+{"question": "Which month had the most Hyundai Palisade complaints about seats and belts in 2026, and how many?", "tool": "by_month", "filters": {"make": "HYUNDAI", "model": "PALISADE", "team": "restraint", "since": "2026-01", "until": "2026-12"}}
 {"question": "How many complaints mention a sunroof on the Kia Sorento?", "tool": "count", "filters": {"make": "KIA", "model": "SORENTO", "word": "sunroof"}}
+{"question": "How many Kia complaints are there?", "tool": "count", "filters": {"make": "KIA"}}
+{"question": "How many complaints do we have about the Hyundai Kona?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "KONA"}}
+{"question": "How many Genesis GV80 complaints are in the database?", "tool": "count", "filters": {"make": "GENESIS", "model": "GV80"}}
+{"question": "How many complaints are about airbags, seat belts or seats?", "tool": "count", "filters": {"team": "restraint"}}
+{"question": "How many steering and suspension complaints did the Kia Soul get?", "tool": "count", "filters": {"make": "KIA", "model": "SOUL", "team": "chassis"}}
+{"question": "How many complaints are about the driver assistance systems of the Hyundai Tucson?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "TUCSON", "team": "adas"}}
+{"question": "How many complaints were received in 2023?", "tool": "count", "filters": {"since": "2023-01", "until": "2023-12"}}
+{"question": "How many Kia Sorento complaints came in during 2025?", "tool": "count", "filters": {"make": "KIA", "model": "SORENTO", "since": "2025-01", "until": "2025-12"}}
+{"question": "How many engine complaints were sent in January 2021?", "tool": "count", "filters": {"team": "engine", "since": "2021-01", "until": "2021-01"}}
+{"question": "How many fuel system complaints did Hyundai get between March and May 2022?", "tool": "count", "filters": {"make": "HYUNDAI", "team": "fuel", "since": "2022-03", "until": "2022-05"}}
+{"question": "How many Kia EV6 complaints have been received since the start of 2026?", "tool": "count", "filters": {"make": "KIA", "model": "EV6", "since": "2026-01"}}
+{"question": "How many electrical complaints did the Hyundai Ioniq 5 get in February 2026?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "IONIQ 5", "team": "electrical", "since": "2026-02", "until": "2026-02"}}
+{"question": "How many Hyundai complaints were received in the second half of 2024?", "tool": "count", "filters": {"make": "HYUNDAI", "since": "2024-07", "until": "2024-12"}}
+{"question": "How many brake complaints did we receive before 2021?", "tool": "count", "filters": {"team": "brakes", "until": "2020-12"}}
+{"question": "How many complaints are there about the 2021 Kia Seltos?", "tool": "count", "filters": {"make": "KIA", "model": "SELTOS", "model_year": 2021}}
+{"question": "How many 2017 Hyundai Santa Fe owners complained about the engine?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "SANTA FE", "model_year": 2017, "team": "engine"}}
+{"question": "How many transmission complaints did the 2023 Kia Telluride get?", "tool": "count", "filters": {"make": "KIA", "model": "TELLURIDE", "model_year": 2023, "team": "powertrain"}}
+{"question": "How many complaints about 2022 model year Genesis GV70 cars do we have?", "tool": "count", "filters": {"make": "GENESIS", "model": "GV70", "model_year": 2022}}
+{"question": "How many complaints about the 2020 Kia Telluride were received in 2022?", "tool": "count", "filters": {"make": "KIA", "model": "TELLURIDE", "model_year": 2020, "since": "2022-01", "until": "2022-12"}}
+{"question": "How many complaints about the 2013 Hyundai Sonata arrived in 2020?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "SONATA", "model_year": 2013, "since": "2020-01", "until": "2020-12"}}
+{"question": "How many complaints contain the word recall?", "tool": "count", "filters": {"word": "recall"}}
+{"question": "How many Kia Optima complaints mention smoke?", "tool": "count", "filters": {"make": "KIA", "model": "OPTIMA", "word": "smoke"}}
+{"question": "How many Hyundai Palisade complaints mention the windshield?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "PALISADE", "word": "windshield"}}
+{"question": "How many complaints received in 2022 mention theft?", "tool": "count", "filters": {"word": "theft", "since": "2022-01", "until": "2022-12"}}
+{"question": "How many Hyundai Elantra complaints mention paint?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "ELANTRA", "word": "paint"}}
+{"question": "How many Kia EV6 complaints mention the ICCU?", "tool": "count", "filters": {"make": "KIA", "model": "EV6", "word": "ICCU"}}
+{"question": "Which month had the most complaints overall, and how many were there?", "tool": "by_month", "filters": {}}
+{"question": "In which month of 2025 did the Hyundai Ioniq 5 get the most complaints, and how many?", "tool": "by_month", "filters": {"make": "HYUNDAI", "model": "IONIQ 5", "since": "2025-01", "until": "2025-12"}}
+{"question": "Which month had the most complaints about the Kia Telluride, and how many?", "tool": "by_month", "filters": {"make": "KIA", "model": "TELLURIDE"}}
+{"question": "When did brake complaints peak, and how many came that month?", "tool": "by_month", "filters": {"team": "brakes"}}
+{"question": "Which month of 2022 had the most engine complaints from Hyundai owners, and how many?", "tool": "by_month", "filters": {"make": "HYUNDAI", "team": "engine", "since": "2022-01", "until": "2022-12"}}
+{"question": "2024년에 접수된 기아 쏘렌토 엔진 신고는 몇 건인가요?", "tool": "count", "filters": {"make": "KIA", "model": "SORENTO", "team": "engine", "since": "2024-01", "until": "2024-12"}}
+{"question": "ICCU가 언급된 아이오닉 5 신고는 모두 몇 건인가요?", "tool": "count", "filters": {"make": "HYUNDAI", "model": "IONIQ 5", "word": "ICCU"}}
+{"question": "2026년 2월에 접수된 전기 계통 신고는 몇 건인가요?", "tool": "count", "filters": {"team": "electrical", "since": "2026-02", "until": "2026-02"}}
+{"question": "제네시스 신고가 가장 많았던 달은 언제이고, 그달에 몇 건이었나요?", "tool": "by_month", "filters": {"make": "GENESIS"}}

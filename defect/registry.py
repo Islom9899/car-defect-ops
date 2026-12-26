@@ -3,8 +3,8 @@
     champion  hozir ishlayotgan model
     previous  undan oldingisi: yangisi yomon chiqsa, shunga qaytamiz
 
-    python -m defect.registry                        # hamma versiyalar
-    python -m defect.registry rollback "sababi"      # oldingi modelga qaytish
+    python -m defect.registry                       # hamma versiyalar
+    python -m defect.registry rollback "sababi"     # oldingi modelga qaytish
 """
 import sys
 import tempfile

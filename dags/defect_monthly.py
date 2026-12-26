@@ -14,8 +14,8 @@ from datetime import datetime, timedelta
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, CronDataIntervalTimetable
 
-HOME = os.getenv("DEFECT_HOME", "/app")                               # loyiha papkasi
-PYTHON = os.getenv("DEFECT_PYTHON", f"{HOME}/.venv/bin/python")       # loyihaning O'Z Python'i, Airflow'niki emas
+HOME = os.getenv("DEFECT_HOME", "/app")                              # loyiha papkasi
+PYTHON = os.getenv("DEFECT_PYTHON", f"{HOME}/.venv/bin/python")      # loyihaning O'Z Python'i, Airflow'niki emas
 MONTH = "{{ data_interval_start.strftime('%Y-%m') }}"                # qaysi oy uchun ishlayapti: "2023-01"
 
 

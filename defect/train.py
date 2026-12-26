@@ -1,7 +1,7 @@
 """MODEL: shikoyat matnini o'qib, uni qaysi jamoaga yuborish kerakligini aytadi.
 
-    python -m defect.train              # birinchi model (qaysi oygacha: params.yaml da)
-    python -m defect.train 2024-06      # 2024-06 gacha bo'lgan shikoyatlardan o'rganadi, 2024-06 da sinaladi
+    python -m defect.train             # birinchi model (qaysi oygacha: params.yaml da)
+    python -m defect.train 2024-06     # 2024-06 gacha bo'lgan shikoyatlardan o'rganadi, 2024-06 da sinaladi
 
 Sinov HAR DOIM keyingi oyda o'tadi. Aralashtirib bo'lsak, model "kelajak"dan ko'chirib olgan bo'lardi.
 """

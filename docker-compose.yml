@@ -22,7 +22,9 @@ services:
     build: {context: ., target: app}
     image: car-defect-ops:1.0.0
     restart: on-failure:5
-    environment: {MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false", MLFLOW_DISABLE_TELEMETRY: "true"}   # fon ishlarisiz 2 GB o'rniga 0,4 GB xotira
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"    # fon ishlarisiz 2 GB o'rniga 0,4 GB xotira
+      MLFLOW_DISABLE_TELEMETRY: "true"               # ishlab chiqaruvchisiga hisobot yubormasin
     command: >-
       mlflow server --host 0.0.0.0 --port 5000 --workers 1
       --backend-store-uri postgresql+psycopg://defect:defect@db:5432/mlflow
@@ -38,7 +40,7 @@ services:
     image: car-defect-ops:1.0.0
     restart: on-failure:5
     profiles: [all]
-    environment: {<<: *env, DEFECT_OPEN: "${DEFECT_OPEN:-1}"}        # 1: kalitsiz, faqat o'z noutbukingizda
+    environment: {<<: *env, DEFECT_OPEN: "${DEFECT_OPEN:-1}"}      # 1: kalitsiz, faqat o'z noutbukingizda
     env_file: [{path: .env, required: false}]                      # serverda: API kalitlari, LLM manzili
     ports: ["127.0.0.1:8000:8000"]
     extra_hosts: ["host.docker.internal:host-gateway"]
@@ -50,7 +52,7 @@ services:
     profiles: [all]
     environment:
       <<: *env
-      DEFECT_START: ${DEFECT_START:-2023-01-01}                    # jadval shu oydan boshlanadi
+      DEFECT_START: ${DEFECT_START:-2023-01-01}                  # jadval shu oydan boshlanadi
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://defect:defect@db:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__PARALLELISM: "2"

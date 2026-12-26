@@ -19,12 +19,12 @@ from defect.guard import has_quote, is_attack
 # shuning uchun foydalanuvchi savol orqali bazaga buyruq bera olmaydi (SQL injection).
 FILTERS = """(%(make)s::text IS NULL OR make = upper(%(make)s))
   AND (%(model)s::text IS NULL OR model = upper(%(model)s))
-  AND (%(year)s::int IS NULL OR year = %(year)s)
+  AND (%(model_year)s::int IS NULL OR year = %(model_year)s)
   AND (%(team)s::text IS NULL OR %(team)s = ANY(teams))
   AND (%(since)s::text IS NULL OR received >= to_date(%(since)s, 'YYYY-MM'))
-  AND (%(until)s::text IS NULL OR received < to_date(%(until)s, 'YYYY-MM'))
+  AND (%(until)s::text IS NULL OR received < to_date(%(until)s, 'YYYY-MM') + interval '1 month')
   AND (%(word)s::text IS NULL OR words @@ plainto_tsquery('english', %(word)s))"""
-NAMES = ("make", "model", "year", "team", "since", "until", "word")
+NAMES = ("make", "model", "model_year", "team", "since", "until", "word")
 
 BY_MEANING = f"""SELECT id FROM complaints WHERE embedding IS NOT NULL AND {FILTERS}
 ORDER BY embedding <=> %(vector)s LIMIT 50"""
