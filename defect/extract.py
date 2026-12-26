@@ -19,8 +19,8 @@ from defect.guard import redact
 
 class Facts(BaseModel):          # forma: LLM faqat shu maydonlarni, faqat shu turda to'ldira oladi
     team: Literal[tuple(TEAMS)]
-    crash: bool
     fire: bool
+    crash: bool
     speed_mph: int | None = Field(ge=0, le=200)
     mileage: int | None = Field(ge=0, le=999_999)
 
