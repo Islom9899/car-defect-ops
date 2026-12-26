@@ -20,7 +20,7 @@ LLM은 신고 글에서 항목을 뽑고, 원문을 인용해 질문에 답하�
 | LLM 평가 | 추출, 검색, 심판 LLM, 인용 답변, 에이전트의 5종 시험. 정답은 신고자가 작성한 양식과 SQL에서 가져옴 |
 | 서빙 | FastAPI: API 키, 분당 요청 제한, 재시작 없는 모델 교체, Prometheus 지표와 알림 규칙 4개 |
 | 배포 | Docker Compose, Linux 서버(systemd, 매일 밤 백업), Kubernetes(Helm), AWS(Terraform) |
-| 규모 | Python 파일 14개, 약 1,400줄, 테스트 55개(그중 12개는 실제 Postgres 사용) |
+| 규모 | Python 파일 14개, 약 1,400줄, 테스트 57개(그중 13개는 실제 Postgres 사용) |
 
 ## 구조
 
@@ -60,7 +60,7 @@ NHTSA는 같은 해 6월 8일에 [조사를 시작](https://static.nhtsa.gov/odi
 | 비슷한 신고 찾기 | 질문 22개 | 신고자가 고른 부품 | TBD |
 | 심판 LLM 검증 | 문장 197개 | 참·거짓을 미리 아는 문장 | TBD |
 | 인용문으로 답하기 | 질문 18개 | 원문 대조와 심판 LLM | TBD |
-| 건수 질문에 답하기(에이전트) | 질문 12개 | SQL | TBD |
+| 건수 질문에 답하기(에이전트) | 질문 47개 | SQL | TBD |
 | 1.7B 모델 LoRA 미세조정 | 위와 같은 199건 | 신고자가 작성한 양식 | TBD |
 
 ## 일부가 고장 나면
@@ -85,7 +85,7 @@ make train && make months        # 첫 모델과 47개월 모의 운영
 make serve                       # http://localhost:8000/docs
 ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull embeddinggemma
 make index && make exams         # 벡터 생성, LLM 시험 5종
-make test                        # 테스트 55개
+make test                        # 테스트 57개
 ```
 
 API, Airflow, Prometheus, Grafana까지 모두 컨테이너로 실행하려면 `make all`을 사용합니다.
