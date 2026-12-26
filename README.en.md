@@ -21,7 +21,7 @@ answers questions with quotes and counts complaints through SQL tools.
 | LLM evaluation | Five exams: extraction, search, LLM judge, quoted answers, agent. Right answers come from the owner's own form and from SQL |
 | Serving | FastAPI: API keys, per-minute limits, model swap without restart, Prometheus metrics and four alert rules |
 | Deployment | Docker Compose, Linux server (systemd, nightly backup), Kubernetes (Helm), AWS (Terraform) |
-| Size | 14 Python files, about 1,400 lines, 57 tests (13 of them on a real Postgres) |
+| Size | 14 Python files, about 1,400 lines, 58 tests (14 of them on a real Postgres) |
 
 ## Architecture
 
@@ -58,7 +58,7 @@ Measured on a laptop (MacBook Air M5, 16 GB) with the local model `qwen3:4b-inst
 | Task | Questions | Where the right answer comes from | Result |
 |---|---|---|---|
 | Pull facts out of a complaint | 199 complaints | the owner's own form | TBD |
-| Find similar complaints | 22 questions | the part the owner ticked | TBD |
+| Find similar complaints | 22 questions | the part the owner ticked, or words in the text | TBD |
 | Test the LLM judge | 197 statements | statements known to be true or false | TBD |
 | Answer with quotes | 18 questions | source comparison and the judge | TBD |
 | Answer "how many" questions (agent) | 47 questions | SQL | TBD |
@@ -86,7 +86,7 @@ make train && make months        # first model, then the 47 months
 make serve                       # http://localhost:8000/docs
 ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull embeddinggemma
 make index && make exams         # vectors, then the five LLM exams
-make test                        # 57 tests
+make test                        # 58 tests
 ```
 
 `make all` runs everything in containers, including the API, Airflow, Prometheus and Grafana.

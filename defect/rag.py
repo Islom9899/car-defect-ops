@@ -31,7 +31,7 @@ ORDER BY embedding <=> %(vector)s LIMIT 50"""
 BY_WORDS = f"""SELECT id FROM complaints,
   (SELECT replace(plainto_tsquery('english', %(question)s)::text, '&', '|')::tsquery AS any_word)
 WHERE embedding IS NOT NULL AND words @@ any_word AND {FILTERS}
-ORDER BY ts_rank_cd(words, any_word) DESC, id LIMIT 50"""
+ORDER BY ts_rank(words, any_word) DESC, id LIMIT 50"""
 
 
 def values(filters: dict) -> dict:

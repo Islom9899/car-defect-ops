@@ -23,6 +23,13 @@ def test_search_finds_the_right_topic(db, server, how):
     assert len(found) == 8 and all("brakes" in d["teams"] for d in found)
 
 
+def test_long_story_with_a_common_word_does_not_win(db, server):
+    with db.transaction(force_rollback=True):
+        db.execute("UPDATE complaints SET text = %s WHERE id = 1001", ("My car is a good car. " * 40,))
+        db.execute("UPDATE complaints SET text = 'The car rolled away on a hill' WHERE id = 1002")
+        assert rag.search(db, "car rolled away on a hill", "words")[0]["id"] == 1002
+
+
 def test_search_respects_filters(db, server):
     found = rag.search(db, "lost power", model="ioniq 5", since="2023-02", until="2023-02")
     assert found and {d["model"] for d in found} == {"IONIQ 5"}
