@@ -21,7 +21,7 @@ answers questions with quotes and counts complaints through SQL tools.
 | LLM evaluation | Five exams: extraction, search, LLM judge, quoted answers, agent. Right answers come from the owner's own form and from SQL |
 | Serving | FastAPI: API keys, per-minute limits, model swap without restart, Prometheus metrics and four alert rules |
 | Deployment | Docker Compose, Linux server (systemd, nightly backup), Kubernetes (Helm), AWS (Terraform) |
-| Size | 14 Python files, about 1,500 lines, 74 tests (29 of them on a real Postgres) |
+| Size | 14 Python files, about 1,600 lines, 78 tests (33 of them on a real Postgres) |
 
 ## Architecture
 
@@ -97,7 +97,7 @@ make train && make months        # first model, then the 47 months
 make serve                       # http://localhost:8000/docs
 ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull embeddinggemma
 make index && make exams         # vectors, then the five LLM exams
-make test                        # 74 tests
+make test                        # 78 tests
 ```
 
 `make all` runs everything in containers, including the API, Airflow, Prometheus and Grafana.

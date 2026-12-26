@@ -20,7 +20,7 @@ LLM은 신고 글에서 항목을 뽑고, 원문을 인용해 질문에 답하�
 | LLM 평가 | 추출, 검색, 심판 LLM, 인용 답변, 에이전트의 5종 시험. 정답은 신고자가 작성한 양식과 SQL에서 가져옴 |
 | 서빙 | FastAPI: API 키, 분당 요청 제한, 재시작 없는 모델 교체, Prometheus 지표와 알림 규칙 4개 |
 | 배포 | Docker Compose, Linux 서버(systemd, 매일 밤 백업), Kubernetes(Helm), AWS(Terraform) |
-| 규모 | Python 파일 14개, 약 1,500줄, 테스트 74개(그중 29개는 실제 Postgres 사용) |
+| 규모 | Python 파일 14개, 약 1,600줄, 테스트 78개(그중 33개는 실제 Postgres 사용) |
 
 ## 구조
 
@@ -96,7 +96,7 @@ make train && make months        # 첫 모델과 47개월 모의 운영
 make serve                       # http://localhost:8000/docs
 ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull embeddinggemma
 make index && make exams         # 벡터 생성, LLM 시험 5종
-make test                        # 테스트 74개
+make test                        # 테스트 78개
 ```
 
 API, Airflow, Prometheus, Grafana까지 모두 컨테이너로 실행하려면 `make all`을 사용합니다.
