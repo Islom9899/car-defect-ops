@@ -120,8 +120,8 @@ class Ask(BaseModel):
     model: str | None = Field(None, examples=["IONIQ 5"])
     model_year: int | None = None
     team: str | None = None
-    since: str | None = Field(None, pattern=r"^\d{4}-\d{2}$", examples=["2026-01"])
-    until: str | None = Field(None, pattern=r"^\d{4}-\d{2}$")
+    since: str | None = Field(None, pattern=rag.MONTH, examples=["2026-01"])
+    until: str | None = Field(None, pattern=rag.MONTH)
 
 
 def remember(text: str, team: str, confidence: float, version: str) -> None:

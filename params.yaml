@@ -38,6 +38,15 @@ rag:
   document_prefix: "title: none | text: "              # embeddinggemma shu so'zlar bilan o'rgatilgan
   query_prefix: "task: search result | query: "
 
+agent:                           # koreyscha savoldagi nomlar bazada qanday yoziladi
+  korean_names: {현대: HYUNDAI, 기아: KIA, 제네시스: GENESIS, 쏘나타: SONATA, 소나타: SONATA,
+                 아반떼: ELANTRA, 투싼: TUCSON, 싼타페: SANTA FE, 산타페: SANTA FE, 싼타크루즈: SANTA CRUZ,
+                 팰리세이드: PALISADE, 코나: KONA, 아이오닉: IONIQ, 벨로스터: VELOSTER, 엑센트: ACCENT,
+                 베뉴: VENUE, 그랜저: AZERA, 넥쏘: NEXO, 쏘렌토: SORENTO, 스포티지: SPORTAGE, 쏘울: SOUL,
+                 텔루라이드: TELLURIDE, 옵티마: OPTIMA, 포르테: FORTE, 카니발: CARNIVAL, 셀토스: SELTOS,
+                 니로: NIRO, 스팅어: STINGER, 리오: RIO, 하이브리드: HYBRID, 일렉트릭: ELECTRIC,
+                 플러그인: PLUG-IN}
+
 tune:                            # kichik LLM'ni o'zimiz o'rgatamiz
   base: Qwen/Qwen3-1.7B-MLX-4bit      # Hugging Face, muallifning o'zi 4 bitga siqqan, 1 GB
   until: "2025-01"               # shu oygacha: o'rgatish uchun. Keyingilari faqat imtihon uchun

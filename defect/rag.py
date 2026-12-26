@@ -25,6 +25,7 @@ FILTERS = """(%(make)s::text IS NULL OR make = upper(%(make)s))
   AND (%(until)s::text IS NULL OR received < to_date(%(until)s, 'YYYY-MM') + interval '1 month')
   AND (%(word)s::text IS NULL OR words @@ plainto_tsquery('english', %(word)s))"""
 NAMES = ("make", "model", "model_year", "team", "since", "until", "word")
+MONTH = r"^\d{4}-(0[1-9]|1[0-2])$"              # since va until shu shaklda: "2026-13" bazagacha yetib bormasin
 
 BY_MEANING = f"""SELECT id FROM complaints WHERE embedding IS NOT NULL AND {FILTERS}
 ORDER BY embedding <=> %(vector)s LIMIT 50"""

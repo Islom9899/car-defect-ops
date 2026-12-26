@@ -1,4 +1,6 @@
 """Qidiruv, iqtibosli javob va agent: haqiqiy Postgres, soxta LLM."""
+import asyncio
+import json
 import re
 
 import pytest
@@ -83,6 +85,94 @@ def test_agent_gets_a_second_chance_after_a_wrong_call(db, server):
     server.answers = [call("count", '{"color": "red"}'), call("by_month", '{"model": "IONIQ 5"}'), "60 in 2023-02."]
     result = agent.run(db, "Which month had the most Ioniq 5 complaints?")
     assert "error" in result["tools"][0]["result"] and result["numbers_proven"]
+
+
+def asked(result) -> list[dict]:
+    return [json.loads(t["arguments"]) for t in result["tools"]]
+
+
+def test_a_filter_that_the_question_does_not_name_is_removed(db, server):
+    invented = '{"make": "HYUNDAI", "team": "chassis", "since": "2022-10", "until": "2022-11"}'
+    server.answers = [call("by_month", invented), "2022-08, 12 complaints."]
+    result = agent.run(db, "Which month had the most steering complaints?")
+    assert asked(result) == [{"team": "chassis"}] and result["numbers_proven"]
+    sent = server.asked[1]["messages"][2]["tool_calls"][0]["function"]["arguments"]        # LLM ham shuni ko'radi
+    assert json.loads(sent) == {"team": "chassis"}
+
+
+def test_an_invented_model_year_is_removed_even_if_the_question_names_a_month(db, server):
+    server.answers = [call("count", '{"model_year": 2021, "since": "2023-03", "until": "2023-03"}'), "168"]
+    result = agent.run(db, "How many complaints came in March 2023?")
+    assert asked(result) == [{"since": "2023-03", "until": "2023-03"}]
+
+
+def test_a_filter_stays_if_the_question_asks_about_all_brands_or_years(db, server):
+    server.answers = [call("count", '{"make": "KIA"}'), call("count", '{"make": "HYUNDAI"}'), "HYUNDAI."]
+    assert asked(agent.run(db, "Which brand has more complaints?")) == [{"make": "KIA"}, {"make": "HYUNDAI"}]
+    for question in ("How many complaints came in this year?", "How many since January?", "1월부터 몇 건인가요?"):
+        server.answers = [call("count", '{"since": "2023-01"}'), "444"]
+        assert asked(agent.run(db, question)) == [{"since": "2023-01"}]
+
+
+@pytest.mark.parametrize("question", ["How many Ioniq5 complaints?", "All Ioniq 5s?", "아이오닉 5 신고 몇 건?"])
+def test_the_name_of_the_car_comes_from_the_database_not_from_the_llm(db, server, question):
+    server.answers = [call("count", '{"make": "KIA", "model": "SONATA"}'), "120"]
+    result = agent.run(db, question)
+    assert asked(result) == [{"model": "IONIQ 5"}] and result["tools"][0]["result"] == '{"complaints": 120}'
+
+
+def test_a_word_or_a_strange_car_in_the_place_of_a_model_is_an_error_not_a_zero(db, server):
+    server.answers = [call("count", '{"model": "ICCU"}'), call("count", '{"word": "ICCU"}'), "120"]
+    wrong, right = agent.run(db, "How many complaints mention the ICCU?")["tools"]
+    assert "Cars named in the question: none" in wrong["result"] and right["result"] == '{"complaints": 120}'
+
+
+def test_before_and_after_a_year_are_understood(db, server):
+    server.answers = [call("count", '{"until": "2022-12"}'), "540"]
+    assert asked(agent.run(db, "How many complaints came in before 2023?")) == [{"until": "2022-12"}]
+    assert len(server.asked) == 2                                      # 2023 unutilmagan, qayta so'ralmaydi
+
+
+def test_an_answer_that_forgets_something_is_sent_back_once(db, server):
+    server.answers = ["There is no data for 2023.", call("count", '{"model": "SOUL"}'), "432 complaints.",
+                      "I am sure: 432."]
+    result = agent.run(db, "How many Soul complaints were received in 2023?")
+    assert "SOUL, 2023" in server.asked[1]["messages"][3]["content"]
+    assert result["answer"] == "432 complaints." and len(server.asked) == 3            # faqat bir marta qaytaramiz
+
+
+def test_the_year_of_the_car_is_missed_even_if_the_next_year_was_used(db, server):
+    server.answers = [call("count", '{"model": "SOUL", "since": "2023-01"}'), "300 complaints.",
+                      call("count", '{"model": "SOUL", "model_year": 2022, "since": "2023-01"}'), "12 complaints."]
+    result = agent.run(db, "How many complaints about the 2022 Soul were received in 2023?")
+    assert "Do not leave out: 2022" in server.asked[2]["messages"][5]["content"]
+    assert result["answer"] == "12 complaints."
+
+
+def test_a_refused_call_does_not_count_as_work(db, server):
+    server.answers = [call("count", '{"model": "FIRE"}'), "I cannot count that.",
+                      call("count", '{"word": "fire"}'), "7 complaints."]
+    assert agent.run(db, "How many complaints mention a fire?")["answer"] == "7 complaints."
+
+
+def test_a_word_from_the_name_of_the_car_is_not_searched_again(db, server):
+    server.answers = [call("count", '{"model": "IONIQ", "word": "Ioniq"}'), "120"]
+    assert asked(agent.run(db, "How many Ioniq 5 complaints are there?")) == [{"model": "IONIQ 5"}]
+
+
+def test_a_time_without_data_is_an_error_not_a_zero(db, server):
+    text = '{"until": "2019-12"}'
+    assert "from 2022-08 to 2023-03" in agent.use(db, "count", text, text)[1]["error"]
+    assert "wrong call" in agent.use(db, "count", '{"until": "2022-13"}', "2022")[1]["error"]    # 13-oy yo'q
+    with db.transaction(force_rollback=True):
+        db.execute("DELETE FROM complaints")
+        assert agent.use(db, "count", "{}", "")[1] == {"error": "The database is empty"}
+
+
+def test_another_program_sees_through_mcp_which_filters_were_used(db):
+    wrong = {"arguments": {"make": "KIA", "model": "IONIQ 5"}}                         # Ioniq 5 Hyundai'niki
+    answer = asyncio.run(agent.mcp_server().call_tool("count", wrong)).structured_content
+    assert answer == {"filters": {"model": "IONIQ 5"}, "result": {"complaints": 120}}
 
 
 def test_code_finds_the_highest_month_not_the_llm(db):

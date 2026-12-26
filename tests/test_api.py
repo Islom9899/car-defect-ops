@@ -55,11 +55,11 @@ def test_llm_requests_are_limited(api, monkeypatch, server):
 
 
 def test_private_data_in_a_question_never_reaches_the_llm(api, server, database):
-    server.answers = ["I do not know.", {"claims": []}]
+    server.answers = ["I do not know.", "I do not know.", {"claims": []}]       # agent sanalmagan javobni qaytaradi
     question = {"question": "My phone is 555-123-4567. How many complaints about the ICCU are there?"}
     api.post("/agent", json=question)
     api.post("/ask", json=question)
-    assert len(server.asked) == 2 and "4567" not in str(server.asked) and "[PHONE]" in str(server.asked)
+    assert len(server.asked) == 3 and "4567" not in str(server.asked) and "[PHONE]" in str(server.asked)
 
 
 def test_dead_llm_gives_clear_answer(api, monkeypatch):
@@ -83,7 +83,8 @@ def test_llm_request_does_not_wait_for_mlflow(api, monkeypatch, server):
 
 def test_bad_input_is_refused(api):
     assert api.post("/predict", json={"text": "short"}).status_code == 422
-    assert api.post("/ask", json={"question": "ICCU?", "since": "yesterday"}).status_code == 422
+    for month in ("yesterday", "2026-13"):
+        assert api.post("/ask", json={"question": "ICCU?", "since": month}).status_code == 422
 
 
 def test_new_champion_is_loaded_without_restart(api):
