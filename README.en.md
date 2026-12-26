@@ -21,7 +21,7 @@ answers questions with quotes and counts complaints through SQL tools.
 | LLM evaluation | Five exams: extraction, search, LLM judge, quoted answers, agent. Right answers come from the owner's own form and from SQL |
 | Serving | FastAPI: API keys, per-minute limits, model swap without restart, Prometheus metrics and four alert rules |
 | Deployment | Docker Compose, Linux server (systemd, nightly backup), Kubernetes (Helm), AWS (Terraform) |
-| Size | 14 Python files, about 1,400 lines, 58 tests (14 of them on a real Postgres) |
+| Size | 14 Python files, about 1,400 lines, 59 tests (15 of them on a real Postgres) |
 
 ## Architecture
 
@@ -72,7 +72,7 @@ A score does not say why, so I read the wrong answers one by one. After each fix
 |---|---|---|---|
 | 31 of 38 "crash" mistakes were cars that burned without hitting anything | The prompt never said that a fire is not a crash | One sentence | TBD |
 | 5 of the agent's 7 wrong answers were counts with the wrong filter | Vague tool arguments such as `year` and `until` | Clearer names, and code finds the highest month instead of the LLM | TBD |
-| The same long complaints came up for unrelated questions | A ranking function that adds points for every repeated word | `ts_rank` instead of `ts_rank_cd` | 0.48 → 0.81 (28 questions) |
+| The same long complaints came up for unrelated questions, and a fault code such as `P0017` was not found | A ranking function that treats common and rare words the same | Rare words count more (the core idea of BM25) | 0.80 → 0.90 (28 questions) |
 
 ## What happens when a part fails
 
@@ -96,7 +96,7 @@ make train && make months        # first model, then the 47 months
 make serve                       # http://localhost:8000/docs
 ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull embeddinggemma
 make index && make exams         # vectors, then the five LLM exams
-make test                        # 58 tests
+make test                        # 59 tests
 ```
 
 `make all` runs everything in containers, including the API, Airflow, Prometheus and Grafana.

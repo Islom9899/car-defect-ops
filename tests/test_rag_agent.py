@@ -30,6 +30,13 @@ def test_long_story_with_a_common_word_does_not_win(db, server):
         assert rag.search(db, "car rolled away on a hill", "words")[0]["id"] == 1002
 
 
+def test_rare_word_is_worth_more_than_common_ones(db, server):
+    with db.transaction(force_rollback=True):
+        db.execute("UPDATE complaints SET text = 'An owner reports a problem, the fault code came on'")
+        db.execute("UPDATE complaints SET text = 'Dealer said code P0017' WHERE id = 1001")
+        assert rag.search(db, "What do owners report about fault code P0017?", "words")[0]["id"] == 1001
+
+
 def test_search_respects_filters(db, server):
     found = rag.search(db, "lost power", model="ioniq 5", since="2023-02", until="2023-02")
     assert found and {d["model"] for d in found} == {"IONIQ 5"}

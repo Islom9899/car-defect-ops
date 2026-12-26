@@ -28,10 +28,17 @@ NAMES = ("make", "model", "model_year", "team", "since", "until", "word")
 
 BY_MEANING = f"""SELECT id FROM complaints WHERE embedding IS NOT NULL AND {FILTERS}
 ORDER BY embedding <=> %(vector)s LIMIT 50"""
-BY_WORDS = f"""SELECT id FROM complaints,
-  (SELECT replace(plainto_tsquery('english', %(question)s)::text, '&', '|')::tsquery AS any_word)
-WHERE embedding IS NOT NULL AND words @@ any_word AND {FILTERS}
-ORDER BY ts_rank(words, any_word) DESC, id LIMIT 50"""
+# So'z qancha kam xatda uchrasa, bahosi shuncha katta: "P0017" kerakli xatni ajratadi, "car" esa yo'q. Ballar teng
+# bo'lsa, qisqa xat oldinda turadi. Bu BM25 degan mashhur usulning soddasi.
+BY_WORDS = f"""WITH hits AS (
+  SELECT word, id, length(text) AS size
+  FROM unnest(tsvector_to_array(to_tsvector('english', %(question)s))) AS word
+  JOIN complaints ON words @@ plainto_tsquery('simple', word)
+  WHERE embedding IS NOT NULL AND {FILTERS}),
+prices AS (
+  SELECT word, ln((SELECT count(DISTINCT id) FROM hits)::float / count(*)) AS price FROM hits GROUP BY word)
+SELECT id FROM hits JOIN prices USING (word)
+GROUP BY id, size ORDER BY sum(price) DESC, size, id LIMIT 50"""
 
 
 def values(filters: dict) -> dict:

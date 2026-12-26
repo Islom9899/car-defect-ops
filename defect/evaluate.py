@@ -1,7 +1,7 @@
 """IMTIHON: LLM ishlarining sifatini raqam bilan o'lchaymiz. Prompt, model yoki qidiruv o'zgarsa, avval imtihon.
 
     python -m defect.evaluate extract    # formani to'g'ri to'ldiradimi?        (javob: egasining o'z formasi)
-    python -m defect.evaluate search     # kerakli shikoyatlarni topadimi?      (javob: egasi belgilagan jamoa)
+    python -m defect.evaluate search     # kerakli shikoyatlarni topadimi?      (javob: formadagi jamoa yoki so'z)
     python -m defect.evaluate judge      # hakam LLM'ning o'ziga ishonsa bo'ladimi?
     python -m defect.evaluate ask        # iqtibosli javoblar to'g'rimi?        (hakam tekshiradi)
     python -m defect.evaluate agent      # sonlar bazadagi bilan bir xilmi?     (javob: SQL)

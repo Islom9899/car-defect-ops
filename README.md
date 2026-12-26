@@ -20,7 +20,7 @@ LLM은 신고 글에서 항목을 뽑고, 원문을 인용해 질문에 답하�
 | LLM 평가 | 추출, 검색, 심판 LLM, 인용 답변, 에이전트의 5종 시험. 정답은 신고자가 작성한 양식과 SQL에서 가져옴 |
 | 서빙 | FastAPI: API 키, 분당 요청 제한, 재시작 없는 모델 교체, Prometheus 지표와 알림 규칙 4개 |
 | 배포 | Docker Compose, Linux 서버(systemd, 매일 밤 백업), Kubernetes(Helm), AWS(Terraform) |
-| 규모 | Python 파일 14개, 약 1,400줄, 테스트 58개(그중 14개는 실제 Postgres 사용) |
+| 규모 | Python 파일 14개, 약 1,400줄, 테스트 59개(그중 15개는 실제 Postgres 사용) |
 
 ## 구조
 
@@ -71,7 +71,7 @@ NHTSA는 같은 해 6월 8일에 [조사를 시작](https://static.nhtsa.gov/odi
 |---|---|---|---|
 | '사고' 오답 38건 중 31건은 충돌 없이 불만 난 차 | 프롬프트에 화재는 사고가 아니라는 말이 없음 | 문장 하나 추가 | TBD |
 | 에이전트 오답 7개 중 5개는 조건을 잘못 걸고 센 건수 | `year`, `until`처럼 뜻이 모호한 도구 인자 | 인자 이름 변경, 최댓값은 LLM 대신 코드가 계산 | TBD |
-| 서로 다른 질문에 똑같은 긴 글이 계속 검색됨 | 단어를 반복할수록 점수를 더하는 순위 함수 | `ts_rank_cd` 대신 `ts_rank` | 0.48 → 0.81 (질문 28개) |
+| 서로 다른 질문에 똑같은 긴 글이 계속 검색되고, `P0017` 같은 고장 코드는 찾지 못함 | 흔한 단어와 드문 단어를 똑같이 계산하는 순위 함수 | 드문 단어일수록 높은 점수(BM25의 핵심 아이디어) | 0.80 → 0.90 (질문 28개) |
 
 ## 일부가 고장 나면
 
@@ -95,7 +95,7 @@ make train && make months        # 첫 모델과 47개월 모의 운영
 make serve                       # http://localhost:8000/docs
 ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull embeddinggemma
 make index && make exams         # 벡터 생성, LLM 시험 5종
-make test                        # 테스트 58개
+make test                        # 테스트 59개
 ```
 
 API, Airflow, Prometheus, Grafana까지 모두 컨테이너로 실행하려면 `make all`을 사용합니다.
