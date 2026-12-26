@@ -22,10 +22,10 @@ from defect.data import load
 
 
 def build_model(p: dict) -> Pipeline:
-    """Ikki qadam: matn -> so'zlar jadvali (TF-IDF) -> har jamoa uchun ehtimol (logistik regressiya)."""
+    """Ikki qadam: matn -> so'zlar jadvali (TF-IDF) -> har jamoa uchun ehtimol (logistik regressiya).
+    max_features ataylab yo'q: chegarada soni teng so'zlardan qaysi biri qolishi protsessorga bog'liq ekan."""
     return make_pipeline(
-        TfidfVectorizer(ngram_range=(1, 2), min_df=p["min_df"], max_features=p["max_features"],
-                        sublinear_tf=True, strip_accents="unicode"),
+        TfidfVectorizer(ngram_range=(1, 2), min_df=p["min_df"], sublinear_tf=True, strip_accents="unicode"),
         LogisticRegression(alpha=p["alpha"], class_weight="balanced", max_iter=1000))
 
 
@@ -59,7 +59,7 @@ def train(month: str) -> tuple[str, float]:
     mlflow.set_experiment("defect-train")
     with mlflow.start_run(run_name=f"train {month}"):
         model = build_model(p).fit(sure.text, sure.teams.str[0])
-        words = model[0]                                             # so'z -> ustun raqami lug'ati (60 000 ta so'z)
+        words = model[0]                                             # so'z -> ustun raqami lug'ati (60-120 ming)
         words.vocabulary_ = {w: int(i) for w, i in words.vocabulary_.items()}    # oddiy son: tezroq saqlanadi
         scores = measure(model, test)
         data_id = hashlib.sha256(CSV.read_bytes()).hexdigest()[:12]              # qaysi CSV'dan o'rgandi?

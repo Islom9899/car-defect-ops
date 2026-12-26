@@ -10,7 +10,6 @@ data:
 train:
   model_name: defect-team        # modelning MLflow'dagi nomi
   first_test_month: "2022-12"    # birinchi model shu oygacha o'rganadi va shu oyda sinaladi
-  max_features: 60000            # ko'pi bilan shuncha so'z va so'z juftligi
   min_df: 3                      # kamida 3 ta shikoyatda uchragan so'zlar
   alpha: 0.3                     # "yodlab olmaslik" kuchi: katta bo'lsa, model soddaroq
 
