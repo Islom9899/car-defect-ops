@@ -9,8 +9,8 @@
 {"question": "engine burns oil and suddenly seized", "team": "engine"}
 {"question": "engine stalls on the highway with no warning", "team": "engine"}
 {"question": "strong gasoline smell inside the cabin", "team": "fuel"}
-{"question": "sunroof exploded while driving", "team": "body"}
-{"question": "paint is peeling off the roof and hood", "team": "body"}
+{"question": "sunroof exploded while driving", "pattern": "roof.{0,80}(explo|shatter|burst)|(explo|shatter|burst).{0,80}roof"}
+{"question": "paint is peeling off the roof and hood", "pattern": "paint.{0,80}(peel|chip|bubbl|flak| off)|(peel|chip|bubbl|flak).{0,80}paint"}
 {"question": "power tailgate or door does not open or latch", "team": "body"}
 {"question": "car brakes by itself although nothing is in front", "team": "adas"}
 {"question": "lane keeping assist pulls the car out of the lane", "team": "adas"}

@@ -1,6 +1,6 @@
 """LLM JOB 2: answer a question with quotes from complaints (RAG: search first, then answer).
 
-    python -m defect.rag index                    # adds vectors to complaints (all once, later only new ones)
+    python -m defect.rag index                   # adds vectors to complaints (all once, later only new ones)
     python -m defect.rag "What do owners say about the ICCU?" model="IONIQ 5" since=2026-01
 
 The way: question -> search (meaning + words) -> 8 closest complaints -> LLM -> check every quote -> answer
@@ -19,19 +19,27 @@ from defect.guard import has_quote, is_attack
 # so a user cannot give orders to the database through a question (SQL injection).
 FILTERS = """(%(make)s::text IS NULL OR make = upper(%(make)s))
   AND (%(model)s::text IS NULL OR model = upper(%(model)s))
-  AND (%(year)s::int IS NULL OR year = %(year)s)
+  AND (%(model_year)s::int IS NULL OR year = %(model_year)s)
   AND (%(team)s::text IS NULL OR %(team)s = ANY(teams))
   AND (%(since)s::text IS NULL OR received >= to_date(%(since)s, 'YYYY-MM'))
-  AND (%(until)s::text IS NULL OR received < to_date(%(until)s, 'YYYY-MM'))
+  AND (%(until)s::text IS NULL OR received < to_date(%(until)s, 'YYYY-MM') + interval '1 month')
   AND (%(word)s::text IS NULL OR words @@ plainto_tsquery('english', %(word)s))"""
-NAMES = ("make", "model", "year", "team", "since", "until", "word")
+NAMES = ("make", "model", "model_year", "team", "since", "until", "word")
+MONTH = r"^\d{4}-(0[1-9]|1[0-2])$"              # form of since and until: "2026-13" stops here
 
 BY_MEANING = f"""SELECT id FROM complaints WHERE embedding IS NOT NULL AND {FILTERS}
 ORDER BY embedding <=> %(vector)s LIMIT 50"""
-BY_WORDS = f"""SELECT id FROM complaints,
-  (SELECT replace(plainto_tsquery('english', %(question)s)::text, '&', '|')::tsquery AS any_word)
-WHERE embedding IS NOT NULL AND words @@ any_word AND {FILTERS}
-ORDER BY ts_rank_cd(words, any_word) DESC, id LIMIT 50"""
+# The fewer complaints contain a word, the more it counts: "P0017" points to the right ones, "car" does not. When
+# points are equal, the shorter complaint comes first. This is a simple form of the well-known BM25.
+BY_WORDS = f"""WITH hits AS (
+  SELECT word, id, length(text) AS size
+  FROM unnest(tsvector_to_array(to_tsvector('english', %(question)s))) AS word
+  JOIN complaints ON words @@ plainto_tsquery('simple', word)
+  WHERE embedding IS NOT NULL AND {FILTERS}),
+prices AS (
+  SELECT word, ln((SELECT count(DISTINCT id) FROM hits)::float / count(*)) AS price FROM hits GROUP BY word)
+SELECT id FROM hits JOIN prices USING (word)
+GROUP BY id, size ORDER BY sum(price) DESC, size, id LIMIT 50"""
 
 
 def values(filters: dict) -> dict:

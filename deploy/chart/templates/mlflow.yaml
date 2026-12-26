@@ -27,6 +27,7 @@ spec:
             - name: DB_PASSWORD
               valueFrom: {secretKeyRef: {name: defect, key: DB_PASSWORD}}
             - {name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION, value: "false"}
+            - {name: MLFLOW_DISABLE_TELEMETRY, value: "true"}
             - {name: HOME, value: /tmp}
           readinessProbe:
             httpGet: {path: /health, port: 5000}

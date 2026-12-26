@@ -3,8 +3,8 @@
     champion  the model in use
     previous  the one before it: we go back to it if the new one turns out bad
 
-    python -m defect.registry                        # all versions
-    python -m defect.registry rollback "reason"      # back to the previous model
+    python -m defect.registry                       # all versions
+    python -m defect.registry rollback "reason"     # back to the previous model
 """
 import sys
 import tempfile

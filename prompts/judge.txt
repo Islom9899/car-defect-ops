@@ -2,6 +2,7 @@ You check statements about a vehicle owner's complaint.
 
 supported: true only if the complaint itself clearly says what the statement says.
 If a number, a part, a cause or the certainty is different, or the complaint does not mention it, answer false.
+Compare every word: how bad it was, who was hurt and which car it was must stand in the complaint too.
 First write a reason of one short sentence, then the decision.
 Answer with JSON: {"reason": "...", "supported": true or false}
 

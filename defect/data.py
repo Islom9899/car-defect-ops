@@ -1,8 +1,8 @@
 """DATA: downloads the NHTSA complaints and builds one clean CSV file.
 
-    python -m defect.data             # zip files (124 MB) -> data/complaints.csv
-    python -m defect.data db          # CSV -> Postgres
-    python -m defect.data 2026-12     # is this month in the CSV? If not, download again (called by Airflow)
+    python -m defect.data            # zip files (124 MB) -> data/complaints.csv
+    python -m defect.data db         # CSV -> Postgres
+    python -m defect.data 2026-12    # is this month in the CSV? If not, download again (called by Airflow)
 """
 import io
 import sys

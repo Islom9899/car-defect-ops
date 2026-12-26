@@ -1,8 +1,8 @@
 """MONTHLY CHECK: a new month of complaints has arrived. Is the model still good? What changed in the world?
 
-    python -m defect.monitor 2023-01 2026-11      # month after month, as if time were passing
-    python -m defect.monitor check 2026-12        # one month, step 1: check  (Airflow calls these two)
-    python -m defect.monitor retrain 2026-12      # step 2: retrain if there is a reason
+    python -m defect.monitor 2023-01 2026-11     # month after month, as if time were passing
+    python -m defect.monitor check 2026-12       # one month, step 1: check  (Airflow calls these two)
+    python -m defect.monitor retrain 2026-12     # step 2: retrain if there is a reason
 
 Three measurements a month: accuracy, PSI (did the mix of predictions change), new words (is there a new problem).
 """

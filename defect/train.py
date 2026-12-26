@@ -1,7 +1,7 @@
 """MODEL: reads a complaint and says which team should get it.
 
-    python -m defect.train              # first model (its month is in params.yaml)
-    python -m defect.train 2024-06      # learns from complaints before 2024-06, is tested on 2024-06
+    python -m defect.train             # first model (its month is in params.yaml)
+    python -m defect.train 2024-06     # learns from complaints before 2024-06, is tested on 2024-06
 
 The test is ALWAYS the following month. With shuffled data the model could copy from "the future".
 """
@@ -22,10 +22,10 @@ from defect.data import load
 
 
 def build_model(p: dict) -> Pipeline:
-    """Two steps: text -> word table (TF-IDF) -> probability of each team (logistic regression)."""
+    """Two steps: text -> word table (TF-IDF) -> probability of each team (logistic regression).
+    No max_features on purpose: which of the equally frequent words survive the cut depends on the processor."""
     return make_pipeline(
-        TfidfVectorizer(ngram_range=(1, 2), min_df=p["min_df"], max_features=p["max_features"],
-                        sublinear_tf=True, strip_accents="unicode"),
+        TfidfVectorizer(ngram_range=(1, 2), min_df=p["min_df"], sublinear_tf=True, strip_accents="unicode"),
         LogisticRegression(alpha=p["alpha"], class_weight="balanced", max_iter=1000))
 
 
@@ -59,7 +59,7 @@ def train(month: str) -> tuple[str, float]:
     mlflow.set_experiment("defect-train")
     with mlflow.start_run(run_name=f"train {month}"):
         model = build_model(p).fit(sure.text, sure.teams.str[0])
-        words = model[0]                                             # word -> column number, 60,000 words
+        words = model[0]                                             # word -> column number, 60 to 120 thousand
         words.vocabulary_ = {w: int(i) for w, i in words.vocabulary_.items()}    # plain int: saves faster
         scores = measure(model, test)
         data_id = hashlib.sha256(CSV.read_bytes()).hexdigest()[:12]              # which CSV did it learn from?

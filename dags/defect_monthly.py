@@ -14,8 +14,8 @@ from datetime import datetime, timedelta
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, CronDataIntervalTimetable
 
-HOME = os.getenv("DEFECT_HOME", "/app")                               # project folder
-PYTHON = os.getenv("DEFECT_PYTHON", f"{HOME}/.venv/bin/python")       # the project's OWN Python, not Airflow's
+HOME = os.getenv("DEFECT_HOME", "/app")                              # project folder
+PYTHON = os.getenv("DEFECT_PYTHON", f"{HOME}/.venv/bin/python")      # the project's OWN Python, not Airflow's
 MONTH = "{{ data_interval_start.strftime('%Y-%m') }}"                # the month to work on: "2023-01"
 
 
@@ -27,7 +27,7 @@ def step(name: str, command: str, **more) -> BashOperator:
 with DAG(
     dag_id="defect_monthly",
     schedule=CronDataIntervalTimetable("0 3 1 * *", timezone="UTC"),  # 1st of every month at 03:00
-    start_date=datetime.fromisoformat(os.getenv("DEFECT_START", "2023-01-01")),   # on a server: month to go on from
+    start_date=datetime.fromisoformat(os.getenv("DEFECT_START", "2023-01-01")),  # on a server: month to go on from
     catchup=True,                                                    # works through the past months one by one
     max_active_runs=1,                                               # in order: May comes after April
     max_consecutive_failed_dag_runs=1,                               # a failed month stops the schedule

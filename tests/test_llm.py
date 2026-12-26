@@ -95,6 +95,13 @@ def test_truth_uses_only_numbers_that_the_text_shows():
     assert evaluate.truth(row(text="It just stopped", speed=0, miles=0))["mileage"] is None
 
 
+def test_unknown_mileage_and_114k_have_an_answer_too():               # without them the tuned LLM broke the form
+    unknown = row(text="The failure mileage was unknown.", speed=0, miles=0)
+    assert evaluate.truth(unknown)["mileage"] is None
+    assert evaluate.truth(row(text="It died at 114K miles", miles=114000))["mileage"] == 114000
+    assert "mileage" not in evaluate.truth(row(text="It died at 114K miles", miles=0))
+
+
 def test_tuning_examples_have_full_and_valid_answers():
     rows = finetune.examples(load(), per_team=5)
     assert len(rows) >= 40
@@ -104,7 +111,7 @@ def test_tuning_examples_have_full_and_valid_answers():
 
 def test_exam_counts_mistakes(server, monkeypatch):
     rows = load().head(3).copy()                                       # all three "engine", speeds 30, 31, 32
-    monkeypatch.setattr(evaluate, "exam_rows", lambda n: rows)
+    monkeypatch.setattr(evaluate, "exam_rows", lambda n, seed: rows)
 
     def answer(body):
         n = next(i for i in rows.itertuples() if i.text in body["messages"][0]["content"])
@@ -113,6 +120,14 @@ def test_exam_counts_mistakes(server, monkeypatch):
     scores, mistakes = evaluate.extract_exam(3)
     assert scores["team"] == 1 and scores["mileage"] == 1 and scores["speed_mph"] == pytest.approx(1 / 3)
     assert [m["wrong"] for m in mistakes] == [["speed_mph"], ["speed_mph"]]
+
+
+def test_practice_set_has_no_exam_complaints(monkeypatch):
+    late = load().assign(month="2025-03", crash=lambda d: d.id % 4 == 0, fire=lambda d: d.id % 4 == 1)
+    monkeypatch.setattr(evaluate, "load", lambda: late)
+    exam, practice = evaluate.exam_rows(80), evaluate.exam_rows(80, 8)
+    assert len(exam) > 40 and len(practice) > 40 and not set(exam.id) & set(practice.id)
+    assert set(exam.id) == set(evaluate.exam_rows(80).id)              # the exam is always the same
 
 
 def test_exam_traces_never_mix_with_the_scores(server, monkeypatch):

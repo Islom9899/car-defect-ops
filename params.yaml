@@ -10,7 +10,6 @@ data:
 train:
   model_name: defect-team        # name of the model in MLflow
   first_test_month: "2022-12"    # the first model learns up to this month and is tested on it
-  max_features: 60000            # at most this many words and word pairs
   min_df: 3                      # words that appear in at least 3 complaints
   alpha: 0.3                     # strength against learning by heart: higher means a simpler model
 
@@ -39,6 +38,15 @@ rag:
   document_prefix: "title: none | text: "              # embeddinggemma was trained with these words
   query_prefix: "task: search result | query: "
 
+agent:                           # how names in a Korean question are written in the database
+  korean_names: {현대: HYUNDAI, 기아: KIA, 제네시스: GENESIS, 쏘나타: SONATA, 소나타: SONATA,
+                 아반떼: ELANTRA, 투싼: TUCSON, 싼타페: SANTA FE, 산타페: SANTA FE, 싼타크루즈: SANTA CRUZ,
+                 팰리세이드: PALISADE, 코나: KONA, 아이오닉: IONIQ, 벨로스터: VELOSTER, 엑센트: ACCENT,
+                 베뉴: VENUE, 그랜저: AZERA, 넥쏘: NEXO, 쏘렌토: SORENTO, 스포티지: SPORTAGE, 쏘울: SOUL,
+                 텔루라이드: TELLURIDE, 옵티마: OPTIMA, 포르테: FORTE, 카니발: CARNIVAL, 셀토스: SELTOS,
+                 니로: NIRO, 스팅어: STINGER, 리오: RIO, 하이브리드: HYBRID, 일렉트릭: ELECTRIC,
+                 플러그인: PLUG-IN}
+
 tune:                            # a small LLM that we fine-tune ourselves
   base: Qwen/Qwen3-1.7B-MLX-4bit      # Hugging Face, 4-bit version by the authors, 1 GB
   until: "2025-01"               # up to this month: for tuning. Later months only for the exam
@@ -47,9 +55,10 @@ tune:                            # a small LLM that we fine-tune ourselves
   batch: 4
   learning_rate: 0.0001
 
-exams:                           # below these marks a change is not accepted
-  extract: {team: 0.60, crash: 0.80, fire: 0.80, mileage: 0.90, speed_mph: 0.80}
-  search: {both: 0.70}
-  judge: {accuracy: 0.85}
-  ask: {right_outcome: 0.80, quotes_real: 0.85, supported: 0.85}
-  agent: {right_number: 0.80}
+exams:                           # pass marks: measured score minus its random noise, rounded down to 0.05
+  extract: {team: 0.65, crash: 0.80, fire: 0.95, mileage: 0.95, speed_mph: 0.90}
+  search: {both: 0.80}
+  judge: {accuracy: 0.90}
+  hand: {kappa: 0.60}            # if the judge agrees less with a person, we do not trust its scores
+  ask: {right_outcome: 0.80, quotes_real: 0.85, supported: 0.75}
+  agent: {right_number: 0.90}

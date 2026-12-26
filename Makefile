@@ -7,14 +7,14 @@ up:        ; docker compose up -d --build --wait db mlflow      # database and M
 all:       ; docker compose --profile all up -d --build         # everything: API, Airflow, Prometheus and Grafana too
 down:      ; docker compose --profile all down                  # stop. The data stays
 
-data:      ; $(RUN) defect.data && $(RUN) defect.data db          # NHTSA files -> CSV -> Postgres
-train:     ; $(RUN) defect.train                                 # first model
-months:    ; $(RUN) defect.monitor 2023-01 2026-11               # 47 months in a row (Airflow does the same)
-serve:     ; DEFECT_OPEN=1 uv run uvicorn defect.serve:app        # API: http://localhost:8000/docs
+data:      ; $(RUN) defect.data && $(RUN) defect.data db        # NHTSA files -> CSV -> Postgres
+train:     ; $(RUN) defect.train                                # first model
+months:    ; $(RUN) defect.monitor 2023-01 2026-11              # 47 months in a row (Airflow does the same)
+serve:     ; DEFECT_OPEN=1 uv run uvicorn defect.serve:app      # API: http://localhost:8000/docs
 
-index:     ; $(RUN) defect.rag index                             # add vectors to the complaints (needs Ollama)
-exams:     ; $(RUN) defect.evaluate all                          # the five exams of the LLM jobs
-tune-data: ; $(RUN) defect.finetune data                         # training examples for the small LLM
+index:     ; $(RUN) defect.rag index                            # add vectors to the complaints (needs Ollama)
+exams:     ; $(RUN) defect.evaluate all                         # the five exams of the LLM jobs
+tune-data: ; $(RUN) defect.finetune data                        # training examples for the small LLM
 tune:      ; uv run --group tune python -m defect.finetune train
 tuned:     ; uv run --group tune python -m defect.finetune serve # the tuned LLM: http://localhost:8081/v1
 

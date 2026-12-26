@@ -1,11 +1,12 @@
 """EXAMS: the quality of every LLM job as a number. New prompt, model or search? The exam comes first.
 
-    python -m defect.evaluate extract     # does it fill in the form right?      (answer key: the owner's own form)
-    python -m defect.evaluate search      # does it find the right complaints?   (answer key: the owner's team)
-    python -m defect.evaluate judge       # can the LLM judge itself be trusted?
-    python -m defect.evaluate ask         # are the answers with quotes right?   (checked by the judge)
-    python -m defect.evaluate agent       # are the numbers right?               (answer key: SQL)
-    python -m defect.evaluate all         # all five in a row
+    python -m defect.evaluate extract    # does it fill in the form right?      (answer key: the owner's own form)
+    python -m defect.evaluate search     # does it find the right complaints?   (answer key: ticked team or a word)
+    python -m defect.evaluate judge      # can the LLM judge itself be trusted?
+    python -m defect.evaluate ask        # are the answers with quotes right?   (checked by the judge)
+    python -m defect.evaluate agent      # are the numbers right?               (answer key: SQL)
+    python -m defect.evaluate all        # all five in a row
+    python -m defect.evaluate hand       # does the judge agree with a PERSON? (answer key: your own labels)
 
 The right answers come from the data itself, not from another LLM. Mistakes go to data/exams/: read them.
 """
@@ -19,11 +20,14 @@ import mlflow
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel
+from sklearn.metrics import cohen_kappa_score
 
 from defect import agent, extract, llm, rag
 from defect.config import DATA, ROOT, connect, params
 from defect.data import load
 from defect.train import build_model, hits
+
+LABELS = ROOT / "exams" / "my_labels.txt"                            # labels given by a person, kept in Git
 
 
 class Verdict(BaseModel):
@@ -39,7 +43,9 @@ def questions(name: str) -> list[dict]:
 def truth(row) -> dict:
     """Right answers from the owner's own form. A number that is not in the text is not asked for: the LLM cannot
     know it. If it is neither in the form nor in the text, the right answer is null."""
-    seen, low, out = agent.numbers(row.text), row.text.lower(), {"crash": row.crash, "fire": row.fire}
+    low, out = row.text.lower(), {"crash": row.crash, "fire": row.fire}
+    seen = agent.numbers(low) | {int(n) * 1000 for n in re.findall(r"(\d+) ?k\b", low)}         # "114K" is a number
+    low = re.sub(r"mileage was (unknown|unavailable|not available)", "", low)                 # no mileage was given
     for name, value, hint in (("speed_mph", row.speed, r"mph|miles per hour"),
                               ("mileage", row.miles, r"mile|odometer")):
         if value and value in seen:
@@ -49,13 +55,16 @@ def truth(row) -> dict:
     return out
 
 
-def exam_rows(n: int) -> pd.DataFrame:
+def exam_rows(n: int, seed: int = 7) -> pd.DataFrame:
     """Exam complaints: from 2025 on (never used for fine-tuning). Crashes and fires are rare, and numbers are
-    mostly in complaints taken by phone, so we pick more of these on purpose."""
+    mostly in complaints taken by phone, so we pick more of these on purpose.
+    seed=7 is the exam itself. Any other number gives a practice set: improve the prompt there."""
     df = load()
     df = df[(df.month >= params()["tune"]["until"]) & (df.teams.str.len() > 0)]
+    if seed != 7:
+        df = df[~df.id.isin(exam_rows(n).id)]                        # no exam question may be practised
     parts = [df[df.crash], df[df.fire], df[(df.source == "phone") & (df.miles > 0)], df]
-    picked = pd.concat([part.sample(n // 4, random_state=7) for part in parts])
+    picked = pd.concat([part.sample(n // 4, random_state=seed) for part in parts])
     return picked.drop_duplicates("id")
 
 
@@ -67,8 +76,8 @@ def classic_model(rows: pd.DataFrame) -> float:
     return float(hits(build_model(params()["train"]).fit(past.text, past.teams.str[0]), rows).mean())
 
 
-def extract_exam(n: int = 200) -> tuple[dict, list]:
-    table = exam_rows(n)
+def extract_exam(n: int = 200, seed: int = 7) -> tuple[dict, list]:
+    table = exam_rows(n, seed)
     rows = list(table.itertuples())
 
     def one(row):
@@ -119,6 +128,14 @@ def judge(text: str, statement: str) -> bool:
     return llm.fill([{"role": "user", "content": words}], "judge", Verdict)[0].supported
 
 
+def compare(truth: list[bool], said: list[bool]) -> dict:
+    """Compares the decisions of the judge with the right answers."""
+    lies = [s for t, s in zip(truth, said, strict=True) if not t]
+    truths = [s for t, s in zip(truth, said, strict=True) if t]
+    return {"accuracy": float(np.mean(np.equal(truth, said))), "kappa": float(cohen_kappa_score(truth, said)),
+            "lies_missed": sum(lies) / max(1, len(lies)), "truths_refused": 1 - sum(truths) / max(1, len(truths))}
+
+
 def judge_exam(n: int = 100) -> tuple[dict, list]:
     """The judge has an exam too: true and false statements for which we know the answer."""
     df = load()
@@ -136,12 +153,36 @@ def judge_exam(n: int = 100) -> tuple[dict, list]:
             cases.append((row, car.format(wrong), False))
     with ThreadPoolExecutor(4) as pool:
         said = list(pool.map(lambda c: judge(c[0].text, c[1]), cases))
-    right = [s == c[2] for s, c in zip(said, cases, strict=True)]
     mistakes = [{"statement": c[1], "truth": c[2], "judge": s, "text": c[0].text}
-                for s, c, ok in zip(said, cases, right, strict=True) if not ok]
-    return {"accuracy": float(np.mean(right)),
-            "lies_missed": float(np.mean([s for s, c in zip(said, cases, strict=True) if not c[2]])),
-            "truths_refused": float(np.mean([not s for s, c in zip(said, cases, strict=True) if c[2]]))}, mistakes
+                for s, c in zip(said, cases, strict=True) if s != c[2]]
+    return compare([c[2] for c in cases], said), mistakes
+
+
+def paper(conn, claim: dict) -> str:
+    """What the LLM saw when it wrote the claim: the car and the letter. The judge and the person read the same."""
+    text = conn.execute("SELECT text FROM complaints WHERE id = %s", (claim["complaint"],)).fetchone()[0]
+    return "{year} {make} {model}. ".format(**claim) + text
+
+
+def hand_exam(n: int = 40) -> tuple[dict, list]:
+    """Compares the judge with a person. The first run writes claims into a file and you mark them: [1] the letter
+    says it, [0] it does not. If the judge's prompt or model changes, run it again with the same labels."""
+    if not LABELS.exists():
+        with connect() as conn:
+            found = [(" ".join(c["says"].split()), paper(conn, c)) for q in questions("hand")
+                     for c in rag.ask(conn, q["question"])["claims"]]
+        order = np.random.default_rng(7).permutation(len(found))[:n]
+        LABELS.write_text("".join("### {} [ ]\nCLAIM: {}\nLETTER: {}\n\n".format(i, *found[k])
+                                  for i, k in enumerate(order, 1)), encoding="utf-8")
+    rows = re.findall(r"(?m)^### \d+ (.*)\nCLAIM: (.*)\nLETTER: (.*)$", LABELS.read_text(encoding="utf-8"))
+    mine = [{"[1]": True, "[0]": False}.get(mark.strip()) for mark, _, _ in rows]
+    if None in mine:
+        sys.exit(f"[exam] {LABELS}: {mine.count(None)} claims have no label. The letter says it: [1], if not: [0]")
+    with ThreadPoolExecutor(4) as pool:
+        said = list(pool.map(lambda row: judge(row[2], row[1]), rows))
+    mistakes = [{"statement": says, "human": m, "judge": s, "text": text}
+                for (_, says, text), m, s in zip(rows, mine, said, strict=True) if m != s]
+    return compare(mine, said), mistakes
 
 
 def ask_exam() -> tuple[dict, list]:
@@ -155,7 +196,7 @@ def ask_exam() -> tuple[dict, list]:
             right.append(got["status"] == q["expect"])
             kept, dropped = kept + len(got["claims"]), dropped + got["dropped"]
             for c in got["claims"]:
-                text = conn.execute("SELECT text FROM complaints WHERE id = %s", (c["complaint"],)).fetchone()[0]
+                text = paper(conn, c)
                 supported.append(judge(text, c["says"]))
                 if not supported[-1]:
                     mistakes.append({"question": q["question"], "says": c["says"], "quote": c["quote"],
@@ -171,7 +212,7 @@ def agent_exam() -> tuple[dict, list]:
     with connect() as conn:
         for q in questions("agent"):
             fact = agent.TOOLS[q["tool"]][0](conn, **q["filters"])  # right answer: we run the tool ourselves
-            number = max(fact.values())                              # count: one number, by_month: the top month
+            number = fact.get("complaints", fact.get("complaints_in_it"))    # count, or by_month: the top month
             try:
                 got = agent.run(conn, q["question"])
             except llm.LLMError as e:
@@ -183,7 +224,8 @@ def agent_exam() -> tuple[dict, list]:
     return {"right_number": float(np.mean(right)), "numbers_proven": float(np.mean(proven))}, mistakes
 
 
-EXAMS = {"extract": extract_exam, "search": search_exam, "judge": judge_exam, "ask": ask_exam, "agent": agent_exam}
+EXAMS = {"extract": extract_exam, "search": search_exam, "judge": judge_exam, "ask": ask_exam, "agent": agent_exam,
+         "hand": hand_exam}
 
 
 def main(name: str, *size: str) -> bool:
@@ -193,7 +235,7 @@ def main(name: str, *size: str) -> bool:
     report = DATA / "exams" / f"{name}.jsonl"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(json.dumps(m, ensure_ascii=False, default=str) for m in mistakes), encoding="utf-8")
-    used = os.getenv("LLM_EXTRACT_PROMPT", name) if name == "extract" else name      # with which prompt?
+    used = {"extract": os.getenv("LLM_EXTRACT_PROMPT", name), "hand": "judge"}.get(name, name)    # which prompt?
     mlflow.set_experiment("defect-llm-exams")
     with mlflow.start_run(run_name=name):
         mlflow.log_params({"exam": name, "model": llm.settings()["chat_model"], "prompt": used})
@@ -208,6 +250,6 @@ def main(name: str, *size: str) -> bool:
 
 
 if __name__ == "__main__":
-    chosen = list(EXAMS) if sys.argv[1] == "all" else [sys.argv[1]]
+    chosen = [name for name in EXAMS if name != "hand"] if sys.argv[1] == "all" else [sys.argv[1]]
     results = [main(each, *sys.argv[2:]) for each in chosen]
     sys.exit(0 if all(results) else 1)

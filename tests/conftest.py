@@ -5,7 +5,7 @@ import re
 import tempfile
 import zlib
 
-TMP = tempfile.mkdtemp(prefix="defect-test-")                           # the real data/ folder is never touched
+TMP = tempfile.mkdtemp(prefix="defect-test-")                          # the real data/ folder is never touched
 os.environ["DEFECT_DATA"] = TMP
 os.environ["MLFLOW_TRACKING_URI"] = f"sqlite:///{TMP}/mlflow.db"        # one file instead of a server
 os.environ["PG_DSN"] = os.getenv("TEST_PG_DSN", "postgresql://defect:defect@localhost:5433/defect_test")

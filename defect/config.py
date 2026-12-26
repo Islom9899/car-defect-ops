@@ -9,7 +9,7 @@ import yaml
 from pgvector.psycopg import register_vector
 
 ROOT = Path(__file__).resolve().parent.parent          # project folder
-DATA = Path(os.getenv("DEFECT_DATA", ROOT / "data"))    # CSV, monthly results, exam reports
+DATA = Path(os.getenv("DEFECT_DATA", ROOT / "data"))   # CSV, monthly results, exam reports
 CSV = DATA / "complaints.csv"
 
 # MLflow reads its settings from environment variables. setdefault: values given from outside win

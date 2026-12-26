@@ -22,7 +22,9 @@ services:
     build: {context: ., target: app}
     image: car-defect-ops:1.0.0
     restart: on-failure:5
-    environment: {MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"}   # no background jobs: 0.4 GB of memory instead of 2 GB
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"    # no background jobs: 0.4 GB of memory instead of 2 GB
+      MLFLOW_DISABLE_TELEMETRY: "true"               # no usage reports to the vendor
     command: >-
       mlflow server --host 0.0.0.0 --port 5000 --workers 1
       --backend-store-uri postgresql+psycopg://defect:defect@db:5432/mlflow
@@ -38,7 +40,7 @@ services:
     image: car-defect-ops:1.0.0
     restart: on-failure:5
     profiles: [all]
-    environment: {<<: *env, DEFECT_OPEN: "${DEFECT_OPEN:-1}"}        # 1: no key, only on your own laptop
+    environment: {<<: *env, DEFECT_OPEN: "${DEFECT_OPEN:-1}"}      # 1: no key, only on your own laptop
     env_file: [{path: .env, required: false}]                      # on a server: API keys, address of the LLM
     ports: ["127.0.0.1:8000:8000"]
     extra_hosts: ["host.docker.internal:host-gateway"]
@@ -50,7 +52,7 @@ services:
     profiles: [all]
     environment:
       <<: *env
-      DEFECT_START: ${DEFECT_START:-2023-01-01}                    # the schedule starts from this month
+      DEFECT_START: ${DEFECT_START:-2023-01-01}                  # the schedule starts from this month
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://defect:defect@db:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__PARALLELISM: "2"

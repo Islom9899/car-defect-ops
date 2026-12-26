@@ -1,18 +1,20 @@
 You read one vehicle owner's complaint and fill in a form for the quality department of a car maker.
 
 team: the one engineering team that should look at it first
-- engine: engine failure, stalling, oil use or leaks, overheating, knocking, catalytic converter
+- engine: engine failure, stalling, lost power, will not accelerate, oil use or leaks, overheating, knocking,
+  catalytic converter, fire with an unknown cause
 - fuel: fuel tank, fuel pump, fuel smell, high-voltage battery and propulsion of electric and hybrid cars
 - electrical: 12V battery, wiring, charging unit (ICCU), instrument panel, screen, key, immobilizer, lights
-- powertrain: transmission, gear shifting, clutch, axle, loss of acceleration, unintended acceleration
+- powertrain: transmission, gear shifting, clutch, axle, unintended acceleration
 - brakes: brake pedal, brake lines, ABS module (HECU), parking brake, stability control
 - chassis: steering, suspension, wheels, tires, trailer hitch
 - restraint: airbags, seat belts, seats, child seats
-- body: doors, locks, windows, windshield, sunroof, wipers, paint, rust, hood
+- body: doors, locks, windows, windshield, sunroof, wipers, paint, rust, hood latch
 - adas: automatic emergency braking, collision warning, lane keeping, blind spot, rear camera, parking sensors
 
-crash: true only if this vehicle hit something or was hit
-fire: true only if there were flames or a fire, not only a smell or a warning about fire risk
+fire: true only if this vehicle really burned. A smell, or a recall because of fire risk, is not a fire
+crash: true only if this vehicle hit something or was hit. A fire or a breakdown is not a crash
+For example, a car that burned in a garage: fire true, crash false. A car that hit a deer: fire false, crash true.
 speed_mph: vehicle speed when the failure happened, null if the text gives no number
 mileage: odometer reading when the failure happened, null if the text gives no number
 
