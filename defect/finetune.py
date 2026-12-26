@@ -55,8 +55,7 @@ def command(what: str) -> list[str]:
     p, mlx = params()["tune"], [sys.executable, "-m", "mlx_lm"]
     model, adapter = ["--model", p["base"]], ["--adapter-path", str(FOLDER / "adapter")]
     if what in ("serve", "base"):
-        return [*mlx, "server", *model, *(adapter if what == "serve" else []), "--port", "8081",
-                "--chat-template-args", '{"enable_thinking": false}']
+        return [*mlx, "server", *model, *(adapter if what == "serve" else []), "--port", "8081"]
     return [*mlx, "lora", "--train", *model, *adapter, "--data", str(FOLDER), "--mask-prompt",
             "--iters", str(p["iters"]), "--batch-size", str(p["batch"]), "--learning-rate", str(p["learning_rate"]),
             "--max-seq-length", "1024", "--steps-per-eval", "200", "--save-every", "400", "--seed", "7"]

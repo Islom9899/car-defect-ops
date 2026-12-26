@@ -22,8 +22,7 @@ resource "aws_instance" "gpu" {
     aws s3 cp --recursive s3://${aws_s3_bucket.box.bucket}/model /opt/model
     until docker info > /dev/null 2>&1; do sleep 2; done
     docker run -d --name vllm --gpus all --ipc=host -p 127.0.0.1:8000:8000 -v /opt/model:/model \
-      vllm/vllm-openai:v0.35.0 --model /model --served-model-name defect-llm --max-model-len 4096 \
-      --default-chat-template-kwargs '{"enable_thinking": false}'
+      vllm/vllm-openai:v0.35.0 --model /model --served-model-name defect-llm --max-model-len 4096
   EOT
   root_block_device {
     volume_size = 150 # tayyor Ubuntu'ning o'zi 100 GB ga yaqin joy so'raydi

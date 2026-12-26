@@ -39,7 +39,9 @@ def questions(name: str) -> list[dict]:
 def truth(row) -> dict:
     """Shikoyat egasining formasidan to'g'ri javoblar. Son matnda ko'rinmasa, uni so'ramaymiz: matnda yo'q narsani
     LLM bila olmaydi. Formada ham, matnda ham bo'lmasa, to'g'ri javob: null."""
-    seen, low, out = agent.numbers(row.text), row.text.lower(), {"crash": row.crash, "fire": row.fire}
+    low, out = row.text.lower(), {"crash": row.crash, "fire": row.fire}
+    seen = agent.numbers(low) | {int(n) * 1000 for n in re.findall(r"(\d+) ?k\b", low)}          # "114K" ham son
+    low = re.sub(r"mileage was (unknown|unavailable|not available)", "", low)                 # masofa aytilmagan
     for name, value, hint in (("speed_mph", row.speed, r"mph|miles per hour"),
                               ("mileage", row.miles, r"mile|odometer")):
         if value and value in seen:

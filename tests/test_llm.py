@@ -95,6 +95,13 @@ def test_truth_uses_only_numbers_that_the_text_shows():
     assert evaluate.truth(row(text="It just stopped", speed=0, miles=0))["mileage"] is None
 
 
+def test_unknown_mileage_and_114k_have_an_answer_too():               # usiz o'rgatilgan LLM formani buzgan edi
+    unknown = row(text="The failure mileage was unknown.", speed=0, miles=0)
+    assert evaluate.truth(unknown)["mileage"] is None
+    assert evaluate.truth(row(text="It died at 114K miles", miles=114000))["mileage"] == 114000
+    assert "mileage" not in evaluate.truth(row(text="It died at 114K miles", miles=0))
+
+
 def test_tuning_examples_have_full_and_valid_answers():
     rows = finetune.examples(load(), per_team=5)
     assert len(rows) >= 40
