@@ -101,7 +101,7 @@ def checked(filters: dict, question: str, said: dict) -> dict:
         elif name == "make":                         # mashina aytilgan bo'lsa, marka kerak emas: u bitta markaniki
             good = "model" not in filters and (value in said["make"] or GENERAL["make"].search(question))
         elif name == "word":                         # "HYBRID" so'z emas, mashina nomining bir bo'lagi
-            good = not any(value.upper() in car for car in cars)
+            good = f" {value.upper()} " not in f" {kept.get('model', '')} "     # butun so'z: "AC" ACCENT emas
         elif name in ("since", "until", "model_year"):
             good = str(value).startswith(marks) or (not marks and GENERAL["time"].search(question))
         if good:
