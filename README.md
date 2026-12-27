@@ -119,4 +119,4 @@ API, Airflow, Prometheus, Grafana까지 모두 컨테이너로 실행하려면 `
 
 위의 수치는 모두 이 저장소의 코드를 실행해 얻은 값입니다.
 
-`<이름>` · `<이메일>` · `<GitHub 또는 LinkedIn 주소>`
+Islom Mansurov · mansurovislom2@gmail.com · [LinkedIn](https://www.linkedin.com/in/islom-mansurov-63a36b376)
