@@ -120,4 +120,4 @@ make test                        # 78 tests
 
 Every number above comes from running the code in this repository.
 
-`<name>` · `<e-mail>` · `<GitHub or LinkedIn address>`
+Islom Mansurov · mansurovislom2@gmail.com · [LinkedIn](https://www.linkedin.com/in/islom-mansurov-63a36b376)
