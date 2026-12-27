@@ -8,10 +8,10 @@ terraform {
   }
 }
 
-variable "region" { default = "ap-northeast-1" } # Tokio: bizga kerakli LLM ham shu yerda bor
-variable "server" { default = "t4g.large" }      # 2 yadro, 8 GB xotira, ARM: Mac'dagi kabi
-variable "models" { default = ["mistral.ministral-3-8b-instruct", "amazon.titan-embed-text-v2:0"] }
-variable "image" { # Ubuntu 24.04. AWS shu manzilda uning eng yangi nusxasi raqamini saqlaydi
+variable "region" { default = "ap-northeast-1" }         # Tokio: server, ombor va LLM shu yerda
+variable "server" { default = "t4g.large" }              # 2 yadro, 8 GB xotira, ARM: Mac'dagi kabi
+variable "llm" { default = "qwen.qwen3-235b-a22b-2507" } # server faqat shu LLM'dan so'ray oladi
+variable "image" {                                       # Ubuntu 24.04: AWS eng yangisini shu manzilda saqlaydi
   default = "/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id"
 }
 
@@ -50,14 +50,15 @@ resource "aws_iam_role_policy" "server" {
         Action   = ["s3:PutObject", "s3:GetObject", "s3:ListBucket"]
         Resource = [aws_s3_bucket.box.arn, "${aws_s3_bucket.box.arn}/*"]
       },
-      { # faqat shu ikki LLM: biri javob yozadi, biri matnni vektorga aylantiradi
-        Effect   = "Allow"
-        Action   = "bedrock:InvokeModel"
-        Resource = [for name in var.models : "arn:aws:bedrock:${var.region}::foundation-model/${name}"]
+      { # faqat shu LLM'dan javob so'ray oladi
+        Effect    = "Allow"
+        Action    = "bedrock-mantle:CreateInference"
+        Resource  = "arn:aws:bedrock-mantle:${var.region}:*:project/*"
+        Condition = { StringEquals = { "bedrock-mantle:Model" = var.llm } }
       },
       { # LLM kaliti saqlanmaydi: server uni o'z rolidan yasaydi va ishlatadi
         Effect   = "Allow"
-        Action   = "bedrock:CallWithBearerToken"
+        Action   = ["bedrock-mantle:CallWithBearerToken", "bedrock:CallWithBearerToken"]
         Resource = "*"
       },
     ]

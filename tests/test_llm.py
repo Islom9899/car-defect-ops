@@ -1,4 +1,5 @@
 """LLM bilan ishlash: forma, qayta so'rash, imtihon javoblari va o'quv misollari."""
+import base64
 import json
 from types import SimpleNamespace
 
@@ -68,19 +69,30 @@ def test_bedrock_key_is_made_from_the_role(monkeypatch):
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
     monkeypatch.delenv("LLM_API_KEY", raising=False)
-    assert llm.api_key(AWS + "/openai/v1").startswith("bedrock-api-key-")
-    assert llm.api_key("http://localhost:11434/v1") is None
+    for door in (AWS + "/openai/v1", "https://bedrock-mantle.eu-west-2.api.aws/v1"):      # Bedrock'ning ikki eshigi
+        key = llm.api_key(door)
+        assert key.startswith("bedrock-api-key-") and door.split(".")[1].encode() in base64.b64decode(key[16:])
+    for stranger in ("http://localhost:11434/v1", "https://bedrock-mantle.eu-west-2.api.aws.evil.com/v1"):
+        assert llm.api_key(stranger) is None
     monkeypatch.setenv("LLM_API_KEY", "tayyor-kalit")
     assert llm.api_key("http://gpu:8000/v1") == "tayyor-kalit"
 
 
-def test_bedrock_vectors_go_through_the_same_door(monkeypatch):
-    monkeypatch.setenv("LLM_BASE_URL", AWS + "/openai/v1")
-    monkeypatch.setenv("LLM_EMBED_MODEL", "amazon.titan-embed-text-v2:0")
-    asked = []
-    monkeypatch.setattr(llm, "post", lambda url, body: asked.append((url, body)) or {"embedding": [0.5, 1, 2]})
-    assert llm.embed(["brakes", "engine"]).shape == (2, 3)
-    assert asked[1] == (AWS + "/model/amazon.titan-embed-text-v2:0/invoke", {"inputText": "engine"})
+def test_a_busy_server_is_asked_again(monkeypatch):
+    """429 "juda tez so'rayapsiz" degani, xato emas: ozgina kutib, qayta so'raymiz."""
+    codes, waited = [429, 429, 200], []
+    monkeypatch.setattr(llm.time, "sleep", waited.append)
+
+    def answer(url, **more):
+        r = requests.Response()
+        r.status_code, r._content = codes.pop(0), b'{"ok": true}'
+        return r
+    monkeypatch.setattr(llm.requests, "post", answer)
+    assert llm.post("http://localhost:11434/v1", {}) == {"ok": True}
+    assert len(waited) == 2 and waited[0] < waited[1]                  # har safar uzoqroq kutadi
+    codes += [429] * 9
+    with pytest.raises(llm.LLMError, match="429"):                     # cheksiz kutmaydi
+        llm.post("http://localhost:11434/v1", {})
 
 
 def row(**changes):

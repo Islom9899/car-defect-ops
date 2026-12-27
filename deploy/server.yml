@@ -1,0 +1,9 @@
+# FAQAT SERVERDA: .env dagi COMPOSE_FILE shu faylni docker-compose.yml ga qo'shib o'qitadi.
+# Noutbukda Ollama oddiy dastur bo'lib turadi, serverda esa konteyner bo'lib.
+services:
+  ollama:                         # matnni vektorga aylantiradi. Javobni Bedrock'dagi katta LLM yozadi
+    image: ollama/ollama:0.40.26
+    restart: on-failure:5
+    profiles: [all]
+    volumes: [ollama:/root/.ollama]                # yuklab olingan model shu yerda saqlanadi
+volumes: {ollama: {}}

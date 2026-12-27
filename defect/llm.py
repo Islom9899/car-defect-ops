@@ -4,7 +4,7 @@ Hamma server bir xil "til"da gaplashadi (OpenAI so'rov shakli). Shuning uchun ko
     noutbuk         Ollama          http://localhost:11434/v1
     o'z modelimiz   mlx_lm.server   http://localhost:8081/v1
     GPU server      vLLM            http://gpu-server:8000/v1
-    AWS             Bedrock         https://bedrock-runtime.<region>.amazonaws.com/openai/v1
+    AWS             Bedrock         https://bedrock-mantle.<region>.api.aws/v1
 """
 import os
 import re
@@ -22,6 +22,7 @@ from defect.config import params
 SECONDS = Histogram("defect_llm_seconds", "LLM javob berish vaqti", ["task"], buckets=(0.5, 1, 2, 4, 8, 16, 32, 64))
 TOKENS = Counter("defect_llm_tokens_total", "LLM o'qigan va yozgan tokenlar", ["task", "kind"])
 ERRORS = Counter("defect_llm_errors_total", "Javobsiz yoki buzuq javobli so'rovlar", ["task"])
+BEDROCK = re.compile(r"https://bedrock-(?:runtime|mantle)\.([\w-]+)\.(?:amazonaws\.com|api\.aws)/")
 
 
 class LLMError(RuntimeError):
@@ -44,19 +45,23 @@ def settings() -> dict:
 
 def api_key(url: str) -> str | None:
     """LLM serverining kaliti. Bedrock'niki hech qayerda saqlanmaydi: har so'rovda AWS rolimizdan yasaladi."""
-    key = os.getenv("LLM_API_KEY")
-    if key or ".amazonaws.com" not in url:
+    key, bedrock = os.getenv("LLM_API_KEY"), BEDROCK.match(url)
+    if key or not bedrock:
         return key
     from aws_bedrock_token_generator import provide_token
-    return provide_token(region=url.split(".")[1])                   # kalit faqat o'z mintaqasida ishlaydi
+    return provide_token(region=bedrock[1])                          # kalit faqat o'z mintaqasida ishlaydi
 
 
 def post(url: str, body: dict) -> dict:
-    """Bitta HTTP so'rov. Server javob bermasa yoki xato qaytarsa: LLMError."""
+    """Bitta HTTP so'rov. "Juda tez so'rayapsiz" (429) desa, kutib, yana so'raydi. Javob bo'lmasa: LLMError."""
     try:
-        key = api_key(url)
-        r = requests.post(url, json=body, timeout=(3, float(settings()["timeout_s"])),
-                          headers={"Authorization": f"Bearer {key}"} if key else {})
+        for wait in (2, 8, 30, 0):
+            key = api_key(url)
+            r = requests.post(url, json=body, timeout=(3, float(settings()["timeout_s"])),
+                              headers={"Authorization": f"Bearer {key}"} if key else {})
+            if r.status_code != 429 or not wait:
+                break
+            time.sleep(wait)
         r.raise_for_status()
         return r.json()
     except (requests.RequestException, RuntimeError) as e:           # RuntimeError: AWS roli topilmadi
@@ -123,10 +128,6 @@ def fill(messages: list[dict], task: str, form: type[BaseModel]) -> tuple[BaseMo
 def embed(texts: list[str]) -> np.ndarray:
     """Matnlarni vektorga (sonlar qatoriga) aylantiradi: ma'nosi yaqin matnlarning vektorlari ham yaqin bo'ladi."""
     cfg = settings()
-    if cfg["embed_model"].startswith("amazon."):                     # Bedrock'da vektor boshqa manzildan so'raladi
-        url = cfg["base_url"].replace("/openai/v1", f"/model/{cfg['embed_model']}/invoke")
-        rows = [post(url, {"inputText": text})["embedding"] for text in texts]
-    else:
-        out = post(cfg["embed_base_url"].rstrip("/") + "/embeddings", {"model": cfg["embed_model"], "input": texts})
-        rows = [d["embedding"] for d in sorted(out["data"], key=lambda d: d["index"])]
+    out = post(cfg["embed_base_url"].rstrip("/") + "/embeddings", {"model": cfg["embed_model"], "input": texts})
+    rows = [d["embedding"] for d in sorted(out["data"], key=lambda d: d["index"])]
     return np.array(rows, dtype=np.float32)
